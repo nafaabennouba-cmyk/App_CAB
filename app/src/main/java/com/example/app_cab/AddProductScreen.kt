@@ -1,20 +1,26 @@
 package com.example.app_cab
 
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -28,137 +34,115 @@ fun AddProductScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    // États pour mémoriser les saisies de l'utilisateur
     var name by remember { mutableStateOf("") }
     var quantity by remember { mutableStateOf("") }
     var dosage by remember { mutableStateOf("") }
     var form by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
-
     var isLoading by remember { mutableStateOf(false) }
+
+    // Couleurs définies localement pour éviter tout conflit
+    val bg = Color(0xFFF8FAFC)
+    val primary = Color(0xFF0EA5E9)
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Ajouter un Médicament") },
+                title = { Text("Nouveau produit", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Retour"
-                        )
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = bg)
             )
-        }
+        },
+        containerColor = bg
     ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Champ Code-barres (Désactivé car non modifiable)
-            OutlinedTextField(
-                value = barcode,
-                onValueChange = {},
-                label = { Text("Code-barres scanné") },
-                enabled = false,
-                modifier = Modifier.fillMaxWidth()
-            )
+            // Champs du formulaire
+            CustomField("Code-barres", barcode, {}, Icons.Default.QrCode, enabled = false, primaryColor = primary)
+            CustomField("Nom du produit *", name, { name = it }, Icons.Default.Info, primaryColor = primary)
+            CustomField("Quantité *", quantity, { quantity = it }, Icons.Default.ShoppingCart, keyboardType = KeyboardType.Number, primaryColor = primary)
 
-            // Nom du médicament
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text("Nom du médicament *") },
-                modifier = Modifier.fillMaxWidth()
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CustomField("Dosage / Capacité", dosage, { dosage = it }, Icons.Default.Layers, modifier = Modifier.weight(1f), primaryColor = primary)
+                CustomField("Type / Forme", form, { form = it }, Icons.Default.Category, modifier = Modifier.weight(1f), primaryColor = primary)
+            }
 
-            // Quantité initiale
-            OutlinedTextField(
-                value = quantity,
-                onValueChange = { quantity = it },
-                label = { Text("Quantité initiale *") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            // Dosage (ex: 500mg)
-            OutlinedTextField(
-                value = dosage,
-                onValueChange = { dosage = it },
-                label = { Text("Dosage (ex: 1g, 500mg)") },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            // Forme (ex: Gélule, Sirop)
-            OutlinedTextField(
-                value = form,
-                onValueChange = { form = it },
-                label = { Text("Forme (ex: Comprimé, Gélule)") },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            // Emplacement dans le stock
-            OutlinedTextField(
-                value = location,
-                onValueChange = { location = it },
-                label = { Text("Emplacement (ex: Étagère A1)") },
-                modifier = Modifier.fillMaxWidth()
-            )
+            CustomField("Emplacement", location, { location = it }, Icons.Default.LocationOn, primaryColor = primary)
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Bouton de validation
             Button(
                 onClick = {
                     if (name.isBlank() || quantity.isBlank()) {
-                        Toast.makeText(context, "Veuillez remplir les champs obligatoires (*)", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Champs obligatoires manquants", Toast.LENGTH_SHORT).show()
                         return@Button
                     }
-
-                    val qtyInt = quantity.toIntOrNull()
-                    if (qtyInt == null || qtyInt < 0) {
-                        Toast.makeText(context, "Quantité invalide", Toast.LENGTH_SHORT).show()
-                        return@Button
-                    }
-
+                    val qtyInt = quantity.toIntOrNull() ?: 0
                     isLoading = true
                     scope.launch {
                         try {
-                            val response = apiService.addProduct(
-                                barcode = barcode,
-                                name = name,
-                                quantity = qtyInt,
-                                dosage = dosage,
-                                form = form,
-                                location = location
-                            )
+                            val response = apiService.addProduct(barcode, name, qtyInt, dosage, form, location)
                             isLoading = false
                             if (response.success) {
-                                Toast.makeText(context, response.message, Toast.LENGTH_LONG).show()
-                                onSuccess() // Retour ou rafraîchissement
+                                Toast.makeText(context, "Produit enregistré", Toast.LENGTH_SHORT).show()
+                                onSuccess()
                             } else {
-                                Toast.makeText(context, response.message, Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, response.message, Toast.LENGTH_SHORT).show()
                             }
                         } catch (e: Exception) {
                             isLoading = false
-                            Toast.makeText(context, "Erreur réseau : ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, "Erreur réseau", Toast.LENGTH_SHORT).show()
                         }
                     }
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = primary),
                 enabled = !isLoading
             ) {
                 if (isLoading) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(24.dp))
+                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
                 } else {
-                    Text("Enregistrer le produit")
+                    Text("Enregistrer le produit", fontWeight = FontWeight.Bold)
                 }
             }
         }
     }
+}
+
+@Composable
+fun CustomField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    primaryColor: Color
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        leadingIcon = { Icon(icon, contentDescription = null, tint = primaryColor) },
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        enabled = enabled,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = primaryColor,
+            unfocusedContainerColor = Color.White
+        )
+    )
 }

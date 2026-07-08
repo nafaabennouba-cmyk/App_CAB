@@ -1,11 +1,13 @@
 package com.example.app_cab
 
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.camera.core.*
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
@@ -19,7 +21,7 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import androidx.compose.foundation.shape.RoundedCornerShape
+import kotlinx.coroutines.launch
 
 @Composable
 fun ScanScreen(
@@ -30,41 +32,29 @@ fun ScanScreen(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
+    var isLoading by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // 1. LA CAMÉRA (Le moteur)
+        // 1. Caméra (Fond)
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
-                val previewView = PreviewView(ctx).apply {
-                    layoutParams = ViewGroup.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT
-                    )
-                }
-
+                val previewView = PreviewView(ctx)
                 val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
                 cameraProviderFuture.addListener({
                     val cameraProvider = cameraProviderFuture.get()
-                    val preview = Preview.Builder().build().also {
-                        it.setSurfaceProvider(previewView.surfaceProvider)
-                    }
-                    val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
-
+                    val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
                     try {
                         cameraProvider.unbindAll()
-                        cameraProvider.bindToLifecycle(lifecycleOwner, cameraSelector, preview)
-                    } catch (e: Exception) {
-                        e.printStackTrace()
-                    }
+                        cameraProvider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview)
+                    } catch (e: Exception) { e.printStackTrace() }
                 }, ContextCompat.getMainExecutor(ctx))
-
                 previewView
             }
         )
 
-
-        // 2. CADRE DE VISÉE
+        // 2. CADRE DE VISÉE (Visuel)
         Canvas(modifier = Modifier.fillMaxSize()) {
             val rectSize = 300.dp.toPx()
             val canvasWidth = size.width
@@ -77,37 +67,42 @@ fun ScanScreen(
             )
         }
 
-        // 3. UI (Retour et Instruction)
+        // 3. UI (Boutons et interactions)
         IconButton(
             onClick = onBackClick,
             modifier = Modifier.padding(16.dp).align(Alignment.TopStart).statusBarsPadding()
         ) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour", tint = Color.White)
         }
+
         FloatingActionButton(
             onClick = {
-                val fakeBarcode = "3400934924712"
-                onNewProduct(fakeBarcode)
+                val fakeBarcode = "3400934924354"
+                isLoading = true
+                scope.launch {
+                    try {
+                        val response = apiService.checkBarcode(fakeBarcode)
+                        if (response.success && response.product != null) {
+                            onProductFound(response.product)
+                        } else {
+                            onNewProduct(fakeBarcode)
+                        }
+                    } catch (e: Exception) {
+                        Toast.makeText(context, "Erreur réseau", Toast.LENGTH_SHORT).show()
+                    } finally {
+                        isLoading = false
+                    }
+                }
             },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(24.dp),
-            containerColor = Color(0xFF0EA5E9), // Bleu Medical
+            modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp),
+            containerColor = Color(0xFF0EA5E9),
             contentColor = Color.White
         ) {
-            Text("Test", modifier = Modifier.padding(8.dp))
-        }
-
-        Surface(
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 64.dp),
-            color = Color.Black.copy(alpha = 0.6f),
-            shape = RoundedCornerShape(24.dp)
-        ) {
-            Text(
-                text = "Alignez le code-barres dans le cadre",
-                color = Color.White,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)
-            )
+            if (isLoading) {
+                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+            } else {
+                Text("Scan / Test", modifier = Modifier.padding(8.dp))
+            }
         }
     }
 }
