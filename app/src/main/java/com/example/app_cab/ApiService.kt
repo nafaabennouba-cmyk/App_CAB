@@ -1,0 +1,57 @@
+package com.example.app_cab
+
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+import retrofit2.http.Body
+import retrofit2.http.POST
+import retrofit2.http.GET
+import retrofit2.http.FormUrlEncoded
+import retrofit2.http.Query
+import retrofit2.http.Field
+
+interface ApiService {
+
+    @FormUrlEncoded
+    @POST("add_product.php")
+    suspend fun addProduct(
+        @Field("code_barre") barcode: String,
+        @Field("nom_medicament") name: String,
+        @Field("quantite") quantity: Int,
+        @Field("dosage") dosage: String,
+        @Field("forme") form: String,
+        @Field("emplacement") location: String
+    ): AddProductResponse
+
+    @POST("login.php")
+    suspend fun login(@Body request: LoginRequest): LoginResponse
+
+    @GET("get_products.php")
+    suspend fun getProducts(): ProductResponse
+
+    @GET("check_barcode.php")
+    suspend fun checkBarcode(
+        @Query("code_barre") barcode: String
+    ): BarcodeResponse
+
+    @FormUrlEncoded
+    @POST("update_stock.php")
+    suspend fun updateStock(
+        @Field("id") id: Int,
+        @Field("quantite") quantite: Int
+    ): ProductResponse
+
+    companion object {
+        private const val BASE_URL = "http://10.0.2.2/api_stock/"
+
+        fun create(): ApiService {
+            return Retrofit.Builder()
+                .baseUrl(BASE_URL)
+                .addConverterFactory(GsonConverterFactory.create())
+                .build()
+                .create(ApiService::class.java)
+        }
+    }
+
+    @GET("get_history.php")
+    suspend fun getScanHistory(): ProductResponse
+}
