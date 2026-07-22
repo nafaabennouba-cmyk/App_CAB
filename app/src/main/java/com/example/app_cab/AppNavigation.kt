@@ -56,7 +56,7 @@ fun AppNavigation() {
                                 launchSingleTop = true
                             }
                             "alerts" -> {
-                                // TODO: Ajoute ta route d'alertes ici si tu l'as créés
+                                // TODO: Ajoute ta route d'alertes ici si tu l'as créée
                                 // navController.navigate("alerts")
                             }
                         }
@@ -138,11 +138,9 @@ fun AppNavigation() {
                     )
                 }
 
+                // CORRIGÉ ICI : HistoryScreen prend uniquement le navController comme l'écran Home ou Login
                 composable("history") {
-                    HistoryScreen(
-                        apiService = apiServiceInstance,
-                        onBackClick = { navController.popBackStack() }
-                    )
+                    HistoryScreen(navController = navController)
                 }
             }
         }

@@ -1,58 +1,63 @@
 package com.example.app_cab
 
-import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.graphics.Color
+import androidx.navigation.NavController
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HistoryScreen(
-    apiService: ApiService,
-    onBackClick: () -> Unit
-) {
-    var scannedProducts by remember { mutableStateOf<List<Product>>(emptyList()) }
+fun HistoryScreen(navController: NavController) {
+    val apiService = ApiService.create()
+    val scope = rememberCoroutineScope()
+    val scrollState = rememberScrollState()
+
+    var historyList by remember { mutableStateOf<List<Product>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
-    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
-        try {
-            // On appelle ton endpoint qui renvoie ProductResponse (avec la liste "products")
-            val response = apiService.getProducts()
-            if (response.success) {
-                // On filtre pour ne garder que ceux qui ont une date de scan (ou tous si tu préfères)
-                scannedProducts = response.products.filter { !it.date_dernier_scan.isNullOrEmpty() }
-            } else {
-                Toast.makeText(context, "Impossible de charger l'historique", Toast.LENGTH_SHORT).show()
+        scope.launch {
+            try {
+                // Utilisation de getScanHistory() qui retourne HistoryResponse (clé "history")
+                val response = apiService.getScanHistory()
+                if (response.success) {
+                    historyList = response.history
+                }
+            } catch (e: Exception) {
+                historyList = emptyList()
+            } finally {
+                isLoading = false
             }
-        } catch (e: Exception) {
-            Toast.makeText(context, "Erreur réseau : ${e.localizedMessage}", Toast.LENGTH_LONG).show()
-        } finally {
-            isLoading = false
         }
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Historique des Scans") },
+                title = { Text("Historique des Scans", fontWeight = FontWeight.Bold, fontSize = 18.sp) },
                 navigationIcon = {
-                    IconButton(onClick = onBackClick) {
+                    IconButton(onClick = { navController.popBackStack() }) {
                         Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Retour")
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MedicalSurface)
             )
-        }
+        },
+        containerColor = MedicalBg
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -60,54 +65,61 @@ fun HistoryScreen(
                 .padding(paddingValues)
         ) {
             if (isLoading) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-            } else if (scannedProducts.isEmpty()) {
-                Text(
-                    text = "Aucun historique de scan trouvé.",
-                    modifier = Modifier.align(Alignment.Center),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = MedicalPrimary)
+                }
+            } else if (historyList.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "Aucun historique de scan trouvé.",
+                        color = MedicalMuted,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
             } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(scrollState)
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    items(scannedProducts) { product ->
+                    historyList.forEach { product ->
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = MedicalSurface),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                         ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = product.nom,
-                                        fontSize = 18.sp,
-                                        style = MaterialTheme.typography.titleMedium
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MedicalInk
                                     )
-                                    Text(
-                                        text = "Qté: ${product.quantite}",
-                                        fontSize = 14.sp,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "Emplacement : ${product.emplacement}",
-                                    fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                product.date_dernier_scan?.let { date ->
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = "Dernier scan : $date",
+                                        text = "Qté : ${product.quantite} • Emplacement : ${product.emplacement.ifEmpty { "Non défini" }}",
                                         fontSize = 12.sp,
-                                        color = Color.Red
+                                        color = MedicalMuted
                                     )
                                 }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = product.date_dernier_scan ?: "",
+                                    fontSize = 11.sp,
+                                    color = Color.Red,
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             }
                         }
                     }
