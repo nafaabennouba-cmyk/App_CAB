@@ -160,8 +160,9 @@ fun HomeScreen(navController: NavController) {
                 }
 
                 // Alertes Rupture
+                // Alertes Rupture
                 Card(
-                    modifier = Modifier.weight(1f).clickable { navController.navigate("stocks") },
+                    modifier = Modifier.weight(1f).clickable { navController.navigate("alerts") },
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MedicalSurface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -174,12 +175,12 @@ fun HomeScreen(navController: NavController) {
                             Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = Color(0xFFB91C1C), modifier = Modifier.size(20.dp))
                         }
                         Spacer(modifier = Modifier.height(12.dp))
-                        Text(text = alertesCount, fontSize = 18.sp, color = MedicalInk, fontWeight = FontWeight.ExtraBold)
-                        Text(text = "Articles en rupture", fontSize = 11.sp, color = MedicalMuted, fontWeight = FontWeight.SemiBold)
+                        // Chiffre en ROUGE
+                        Text(text = alertesCount, fontSize = 18.sp, color = Color(0xFFB91C1C), fontWeight = FontWeight.ExtraBold)
+                        Text(text = "Alerte de rupture", fontSize = 11.sp, color = MedicalMuted, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
-
             Spacer(modifier = Modifier.height(24.dp))
 
             // 4. SECTION DERNIÈRES ACTIONS

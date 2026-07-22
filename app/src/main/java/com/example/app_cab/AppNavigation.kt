@@ -142,6 +142,13 @@ fun AppNavigation() {
                 composable("history") {
                     HistoryScreen(navController = navController)
                 }
+
+                composable("alerts") {
+                    AlertsScreen(
+                        navController = navController,
+                        apiService = apiServiceInstance
+                    )
+                }
             }
         }
     }
