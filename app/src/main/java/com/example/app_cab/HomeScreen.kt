@@ -13,7 +13,7 @@ import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,8 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import kotlinx.coroutines.launch
 
-// Définition de la palette de couleurs "Medical Tech"
 val MedicalBg = Color(0xFFF8FAFC)
 val MedicalSurface = Color(0xFFFFFFFF)
 val MedicalPrimary = Color(0xFF0EA5E9)
@@ -35,6 +35,37 @@ val MedicalMuted = Color(0xFF64748B)
 @Composable
 fun HomeScreen(navController: NavController) {
     val scrollState = rememberScrollState()
+    val apiService = ApiService.create()
+    val scope = rememberCoroutineScope()
+
+    var totalArticlesCount by remember { mutableStateOf("...") }
+    var alertesCount by remember { mutableStateOf("...") }
+    var recentHistory by remember { mutableStateOf<List<Product>>(emptyList()) }
+
+    LaunchedEffect(Unit) {
+        scope.launch {
+            try {
+                // 1. Récupération des articles pour les stats (Total et Rupture)
+                val productResponse = apiService.getProducts()
+                if (productResponse.success) {
+                    val products = productResponse.products
+                    totalArticlesCount = products.size.toString()
+                    val lowStock = products.count { it.quantite < 10 }
+                    alertesCount = lowStock.toString()
+                }
+
+                // 2. Récupération de l'historique des scans pour les dernières actions
+                // 2. Récupération de l'historique des scans
+                val historyResponse = apiService.getScanHistory()
+                if (historyResponse.success) {
+                    recentHistory = historyResponse.history.take(3) // Utilise .history au lieu de .products
+                }
+            } catch (e: Exception) {
+                totalArticlesCount = "0"
+                alertesCount = "0"
+            }
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -45,11 +76,11 @@ fun HomeScreen(navController: NavController) {
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .verticalScroll(scrollState) // 📜 Permet de faire défiler si l'écran est petit et évite de masquer les boutons
+                .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp, vertical = 12.dp)
         ) {
 
-            // 1. HEADER (Bonjour + Cloche)
+            // 1. HEADER
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -58,18 +89,8 @@ fun HomeScreen(navController: NavController) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text(
-                        text = "Bonjour,",
-                        fontSize = 13.sp,
-                        color = MedicalMuted,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = "Pharmacie App_CAB",
-                        fontSize = 22.sp,
-                        color = MedicalInk,
-                        fontWeight = FontWeight.ExtraBold
-                    )
+                    Text(text = "Bonjour,", fontSize = 13.sp, color = MedicalMuted, fontWeight = FontWeight.SemiBold)
+                    Text(text = "Pharmacie App_CAB", fontSize = 22.sp, color = MedicalInk, fontWeight = FontWeight.ExtraBold)
                 }
 
                 Box(
@@ -81,12 +102,7 @@ fun HomeScreen(navController: NavController) {
                         .padding(9.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Notifications,
-                        contentDescription = "Alertes",
-                        tint = Color(0xFF334155),
-                        modifier = Modifier.size(22.dp)
-                    )
+                    Icon(imageVector = Icons.Default.Notifications, contentDescription = "Alertes", tint = Color(0xFF334155), modifier = Modifier.size(22.dp))
                 }
             }
 
@@ -96,115 +112,69 @@ fun HomeScreen(navController: NavController) {
                     .fillMaxWidth()
                     .height(168.dp)
                     .clip(RoundedCornerShape(24.dp))
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(MedicalPrimary, MedicalPrimaryDark)
-                        )
-                    )
+                    .background(Brush.linearGradient(colors = listOf(MedicalPrimary, MedicalPrimaryDark)))
                     .clickable { navController.navigate("scan") }
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
+                    modifier = Modifier.fillMaxSize().padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
                     Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Color(0xFFFFFFFF).copy(alpha = 0.18f)),
+                        modifier = Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.18f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "Scan Icon",
-                            tint = Color.White,
-                            modifier = Modifier.size(28.dp)
-                        )
+                        Icon(imageVector = Icons.Default.Refresh, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Scanner un code-barres",
-                        fontSize = 16.sp,
-                        color = Color.White,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = "Identification instantanée d'un médicament",
-                        fontSize = 12.sp,
-                        color = Color.White.copy(alpha = 0.85f),
-                        fontWeight = FontWeight.Medium
-                    )
+                    Text(text = "Scanner un code-barres", fontSize = 16.sp, color = Color.White, fontWeight = FontWeight.ExtraBold)
+                    Text(text = "Identification instantanée d'un médicament", fontSize = 12.sp, color = Color.White.copy(alpha = 0.85f), fontWeight = FontWeight.Medium)
                 }
             }
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // 3. STATS (Les deux boutons/cartes qui avaient disparu)
+            // 3. STATS (Chiffres dynamiques)
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .wrapContentHeight(), // S'assure que la ligne prend juste la hauteur nécessaire
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Carte 1 : Consulter l'état des Stocks
+                // Articles en stock
                 Card(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable { navController.navigate("stocks") },
+                    modifier = Modifier.weight(1f).clickable { navController.navigate("stocks") },
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MedicalSurface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xFFE0F2FE)),
+                            modifier = Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFE0F2FE)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.List,
-                                contentDescription = "Stock",
-                                tint = Color(0xFF0369A1),
-                                modifier = Modifier.size(20.dp)
-                            )
+                            Icon(imageVector = Icons.Default.List, contentDescription = null, tint = Color(0xFF0369A1), modifier = Modifier.size(20.dp))
                         }
                         Spacer(modifier = Modifier.height(12.dp))
-                        Text(text = "Voir Tout", fontSize = 18.sp, color = MedicalInk, fontWeight = FontWeight.ExtraBold)
+                        Text(text = totalArticlesCount, fontSize = 18.sp, color = MedicalInk, fontWeight = FontWeight.ExtraBold)
                         Text(text = "Articles en stock", fontSize = 11.sp, color = MedicalMuted, fontWeight = FontWeight.SemiBold)
                     }
                 }
 
-                // Carte 2 : Alertes Critiques
+                // Alertes Rupture
                 Card(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable { navController.navigate("stocks") },
+                    modifier = Modifier.weight(1f).clickable { navController.navigate("stocks") },
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MedicalSurface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xFFFEE2E2)),
+                            modifier = Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFFEE2E2)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Info,
-                                contentDescription = "Alertes Rupture",
-                                tint = Color(0xFFB91C1C),
-                                modifier = Modifier.size(20.dp)
-                            )
+                            Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = Color(0xFFB91C1C), modifier = Modifier.size(20.dp))
                         }
                         Spacer(modifier = Modifier.height(12.dp))
-                        Text(text = "Alertes", fontSize = 18.sp, color = MedicalInk, fontWeight = FontWeight.ExtraBold)
+                        Text(text = alertesCount, fontSize = 18.sp, color = MedicalInk, fontWeight = FontWeight.ExtraBold)
                         Text(text = "Articles en rupture", fontSize = 11.sp, color = MedicalMuted, fontWeight = FontWeight.SemiBold)
                     }
                 }
@@ -212,18 +182,13 @@ fun HomeScreen(navController: NavController) {
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // 4. TITRE : Dernières actions
+            // 4. SECTION DERNIÈRES ACTIONS
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Dernières actions",
-                    fontSize = 15.sp,
-                    color = MedicalInk,
-                    fontWeight = FontWeight.ExtraBold
-                )
+                Text(text = "Dernières actions", fontSize = 15.sp, color = MedicalInk, fontWeight = FontWeight.ExtraBold)
                 Text(
                     text = "Tout voir",
                     fontSize = 13.sp,
@@ -235,22 +200,46 @@ fun HomeScreen(navController: NavController) {
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Zone d'activité (Hauteur fixe pour éviter de pousser le reste hors de l'écran)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(100.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MedicalSurface)
-                    .padding(16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "Prêt pour l'activité en temps réel ⚡",
-                    color = MedicalMuted,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium
-                )
+            if (recentHistory.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(80.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MedicalSurface),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = "Aucune action récente", color = MedicalMuted, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    recentHistory.forEach { product ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = MedicalSurface),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Text(text = product.nom, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MedicalInk)
+                                    Text(text = "Qté : ${product.quantite}", fontSize = 12.sp, color = MedicalMuted)
+                                }
+                                // Date du dernier scan en ROUGE
+                                Text(
+                                    text = product.date_dernier_scan ?: "",
+                                    fontSize = 11.sp,
+                                    color = Color.Red,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }

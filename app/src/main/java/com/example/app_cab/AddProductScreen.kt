@@ -41,7 +41,7 @@ fun AddProductScreen(
     var location by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
 
-    // Couleurs définies localement pour éviter tout conflit
+
     val bg = Color(0xFFF8FAFC)
     val primary = Color(0xFF0EA5E9)
 
@@ -67,7 +67,7 @@ fun AddProductScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Champs du formulaire
+
             CustomField("Code-barres", barcode, {}, Icons.Default.QrCode, enabled = false, primaryColor = primary)
             CustomField("Nom du produit *", name, { name = it }, Icons.Default.Info, primaryColor = primary)
             CustomField("Quantité *", quantity, { quantity = it }, Icons.Default.ShoppingCart, keyboardType = KeyboardType.Number, primaryColor = primary)

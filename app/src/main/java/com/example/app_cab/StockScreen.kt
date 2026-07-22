@@ -7,6 +7,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,6 +26,7 @@ fun StockScreen(apiService: ApiService, onBackClick: () -> Unit) {
     var products by remember { mutableStateOf<List<Product>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var searchQuery by remember { mutableStateOf("") } // <-- Ajout de l'état pour la recherche
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
@@ -43,6 +46,13 @@ fun StockScreen(apiService: ApiService, onBackClick: () -> Unit) {
         }
     }
 
+    // Filtrer les produits selon le nom, le code-barres ou l'emplacement
+    val filteredProducts = products.filter { product ->
+        product.nom.contains(searchQuery, ignoreCase = true) ||
+                product.code_barre.contains(searchQuery, ignoreCase = true) ||
+                product.emplacement.contains(searchQuery, ignoreCase = true)
+    }
+
     Scaffold(
         containerColor = Color(0xFFF8FAFC),
         topBar = {
@@ -57,23 +67,65 @@ fun StockScreen(apiService: ApiService, onBackClick: () -> Unit) {
             )
         }
     ) { paddingValues ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .padding(horizontal = 16.dp)
         ) {
-            if (isLoading) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center), color = Color(0xFF0EA5E9))
-            } else if (errorMessage != null) {
-                Text(text = errorMessage!!, modifier = Modifier.align(Alignment.Center), color = Color.Red)
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(products) { product ->
-                        ProductItem(product)
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // --- BARRE DE RECHERCHE ---
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("Rechercher un produit, code-barres...", color = Color(0xFF94A3B8)) },
+                leadingIcon = {
+                    Icon(Icons.Default.Search, contentDescription = "Recherche", tint = Color(0xFF0EA5E9))
+                },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Default.Clear, contentDescription = "Effacer", tint = Color.Gray)
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Color(0xFF0EA5E9),
+                    unfocusedBorderColor = Color(0xFFE2E8F0),
+                    focusedContainerColor = Color.White,
+                    unfocusedContainerColor = Color.White
+                )
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // --- CONTENU PRINCIPAL ---
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .weight(1f)
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center), color = Color(0xFF0EA5E9))
+                } else if (errorMessage != null) {
+                    Text(text = errorMessage!!, modifier = Modifier.align(Alignment.Center), color = Color.Red)
+                } else if (filteredProducts.isEmpty()) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(text = "Aucun produit trouvé", color = Color(0xFF64748B), fontWeight = FontWeight.Medium)
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(bottom = 16.dp)
+                    ) {
+                        items(filteredProducts) { product ->
+                            ProductItem(product)
+                        }
                     }
                 }
             }

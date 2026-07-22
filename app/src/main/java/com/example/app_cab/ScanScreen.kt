@@ -36,7 +36,8 @@ fun ScanScreen(
     var isLoading by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // 1. Caméra (Fond)
+
+
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
@@ -54,7 +55,6 @@ fun ScanScreen(
             }
         )
 
-        // 2. CADRE DE VISÉE (Visuel)
         Canvas(modifier = Modifier.fillMaxSize()) {
             val rectSize = 300.dp.toPx()
             val canvasWidth = size.width
@@ -67,7 +67,6 @@ fun ScanScreen(
             )
         }
 
-        // 3. UI (Boutons et interactions)
         IconButton(
             onClick = onBackClick,
             modifier = Modifier.padding(16.dp).align(Alignment.TopStart).statusBarsPadding()
@@ -77,7 +76,7 @@ fun ScanScreen(
 
         FloatingActionButton(
             onClick = {
-                val fakeBarcode = "3400934924354"
+                val fakeBarcode = "34009349254234"
                 isLoading = true
                 scope.launch {
                     try {
