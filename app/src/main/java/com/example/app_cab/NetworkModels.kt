@@ -31,12 +31,12 @@ data class AddProductResponse(
 // Modèles pour l'historique et les scans
 data class HistoryItem(
     val id: Int?,
-    val product_nom: String?,
     val action_type: String?,
-    val date: String?
+    val description: String?,
+    val date_action: String?
 )
 
 data class HistoryResponse(
     val success: Boolean,
-    val history: List<Product> // Utilise directement Product au lieu de HistoryItem
+    val history: List<HistoryItem> // Correction ici : on utilise HistoryItem
 )

@@ -125,6 +125,7 @@ fun AppNavigation() {
                     val quantiteArg = backStackEntry.arguments?.getString("quantite")?.toIntOrNull() ?: 0
 
                     UpdateStockScreen(
+                        navController = navController,
                         productId = idArg,
                         initialNom = nomArg,
                         initialQuantite = quantiteArg,
@@ -133,8 +134,7 @@ fun AppNavigation() {
                             navController.navigate("home_screen") {
                                 popUpTo("home_screen") { inclusive = true }
                             }
-                        },
-                        onBackClick = { navController.popBackStack() }
+                        }
                     )
                 }
 

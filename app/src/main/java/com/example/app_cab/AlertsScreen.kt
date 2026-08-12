@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
+import androidx.compose.material.icons.filled.Delete
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -111,6 +112,32 @@ fun AlertsScreen(navController: NavController, apiService: ApiService) {
                                         color = MedicalMuted
                                     )
                                 }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    // --- Bouton Supprimer ---
+                                    IconButton(
+                                        onClick = {
+                                            scope.launch {
+                                                try {
+                                                    val response = apiService.deleteProduct(product.id)
+                                                    if (response.success) {
+                                                        // Met à jour la liste locale des alertes
+                                                        alertList = alertList.filter { it.id != product.id }
+                                                    }
+                                                } catch (e: Exception) {
+                                                    // Gérer l'erreur
+                                                }
+                                            }
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Delete,
+                                            contentDescription = "Supprimer",
+                                            tint = Color(0xFFB91C1C)
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.width(4.dp))
                                 // Badge quantité critique en rouge
                                 Surface(
                                     shape = RoundedCornerShape(8.dp),

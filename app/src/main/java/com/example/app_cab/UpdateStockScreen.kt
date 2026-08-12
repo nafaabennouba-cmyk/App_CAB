@@ -2,6 +2,7 @@ package com.example.app_cab
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -14,16 +15,20 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.navigation.NavController
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UpdateStockScreen(
+    navController: NavController,
     productId: Int,
     initialNom: String,
     initialQuantite: Int,
     apiService: ApiService,
-    onSuccess: () -> Unit,
-    onBackClick: () -> Unit
+    onSuccess: () -> Unit
 ) {
     var quantiteInput by remember { mutableStateOf(initialQuantite.toString()) }
     var isLoading by remember { mutableStateOf(false) }
@@ -36,7 +41,7 @@ fun UpdateStockScreen(
             TopAppBar(
                 title = { Text("Modifier le Stock") },
                 navigationIcon = {
-                    IconButton(onClick = onBackClick) {
+                    IconButton(onClick = { navController.popBackStack() }) {
                         Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Retour")
                     }
                 }
@@ -87,15 +92,13 @@ fun UpdateStockScreen(
                     isLoading = true
                     scope.launch {
                         try {
-                            // Appel au script PHP
                             val response = apiService.updateStock(id = productId, quantite = nouvelleQuantite)
 
-                            // Ajuste "response.success" selon le nom du booléen dans ton modèle
                             if (response.success) {
                                 Toast.makeText(context, "Quantité mise à jour !", Toast.LENGTH_SHORT).show()
                                 onSuccess()
                             } else {
-                                Toast.makeText(context, "Erreur lors de la mise à jour du stock", Toast.LENGTH_LONG)
+                                Toast.makeText(context, "Erreur lors de la mise à jour du stock", Toast.LENGTH_LONG).show()
                             }
                         } catch (e: Exception) {
                             Toast.makeText(context, "Erreur réseau : ${e.localizedMessage}", Toast.LENGTH_LONG).show()
@@ -112,6 +115,45 @@ fun UpdateStockScreen(
                 } else {
                     Text("Enregistrer la modification", fontSize = 16.sp)
                 }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Bouton de suppression
+            Button(
+                onClick = {
+                    scope.launch {
+                        try {
+                            val response = apiService.deleteProduct(productId)
+                            if (response.success) {
+                                Toast.makeText(context, "Article supprimé avec succès", Toast.LENGTH_SHORT).show()
+                                navController.popBackStack()
+                            } else {
+                                Toast.makeText(context, "Erreur lors de la suppression", Toast.LENGTH_SHORT).show()
+                            }
+                        } catch (e: Exception) {
+                            Toast.makeText(context, "Erreur réseau : ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFEE2E2))
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = "Supprimer",
+                    tint = Color(0xFFB91C1C)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Supprimer cet article",
+                    color = Color(0xFFB91C1C),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }

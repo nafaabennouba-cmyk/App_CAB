@@ -40,7 +40,7 @@ fun HomeScreen(navController: NavController) {
 
     var totalArticlesCount by remember { mutableStateOf("...") }
     var alertesCount by remember { mutableStateOf("...") }
-    var recentHistory by remember { mutableStateOf<List<Product>>(emptyList()) }
+    var recentHistory by remember { mutableStateOf<List<HistoryItem>>(emptyList()) }
 
     LaunchedEffect(Unit) {
         scope.launch {
@@ -50,7 +50,7 @@ fun HomeScreen(navController: NavController) {
                 if (productResponse.success) {
                     val products = productResponse.products
                     totalArticlesCount = products.size.toString()
-                    val lowStock = products.count { it.quantite < 10 }
+                    val lowStock = products.count { it.quantite < 30 }
                     alertesCount = lowStock.toString()
                 }
 
@@ -214,7 +214,7 @@ fun HomeScreen(navController: NavController) {
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    recentHistory.forEach { product ->
+                    recentHistory.forEach { item ->
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
@@ -226,13 +226,13 @@ fun HomeScreen(navController: NavController) {
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column {
-                                    Text(text = product.nom, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MedicalInk)
-                                    Text(text = "Qté : ${product.quantite}", fontSize = 12.sp, color = MedicalMuted)
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(text = item.action_type ?: "Action", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MedicalInk)
+                                    Text(text = item.description ?: "", fontSize = 12.sp, color = MedicalMuted)
                                 }
-                                // Date du dernier scan en ROUGE
+                                // Date de l'action en ROUGE
                                 Text(
-                                    text = product.date_dernier_scan ?: "",
+                                    text = item.date_action ?: "",
                                     fontSize = 11.sp,
                                     color = Color.Red,
                                     fontWeight = FontWeight.SemiBold

@@ -43,6 +43,13 @@ interface ApiService {
     @GET("get_history.php")
     suspend fun getScanHistory(): HistoryResponse
 
+    // --- Ajout de la fonction de suppression ---
+    @FormUrlEncoded
+    @POST("delete_product.php")
+    suspend fun deleteProduct(
+        @Field("id") id: Int
+    ): ProductResponse
+
     companion object {
         private const val BASE_URL = "http://10.0.2.2/api_stock/"
 
@@ -54,5 +61,4 @@ interface ApiService {
                 .create(ApiService::class.java)
         }
     }
-
 }

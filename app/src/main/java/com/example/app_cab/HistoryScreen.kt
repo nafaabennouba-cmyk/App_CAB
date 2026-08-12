@@ -11,7 +11,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -26,13 +25,12 @@ fun HistoryScreen(navController: NavController) {
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
 
-    var historyList by remember { mutableStateOf<List<Product>>(emptyList()) }
+    var historyList by remember { mutableStateOf<List<HistoryItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
         scope.launch {
             try {
-                // Utilisation de getScanHistory() qui retourne HistoryResponse (clé "history")
                 val response = apiService.getScanHistory()
                 if (response.success) {
                     historyList = response.history
@@ -48,7 +46,7 @@ fun HistoryScreen(navController: NavController) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Historique des Scans", fontWeight = FontWeight.Bold, fontSize = 18.sp) },
+                title = { Text("Historique des Actions", fontWeight = FontWeight.Bold, fontSize = 18.sp) },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Retour")
@@ -71,7 +69,7 @@ fun HistoryScreen(navController: NavController) {
             } else if (historyList.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = "Aucun historique de scan trouvé.",
+                        text = "Aucun historique trouvé.",
                         color = MedicalMuted,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium
@@ -85,7 +83,7 @@ fun HistoryScreen(navController: NavController) {
                         .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    historyList.forEach { product ->
+                    historyList.forEach { item ->
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
@@ -101,21 +99,21 @@ fun HistoryScreen(navController: NavController) {
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = product.nom,
+                                        text = item.action_type ?: "Action",
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = MedicalInk
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = "Qté : ${product.quantite} • Emplacement : ${product.emplacement.ifEmpty { "Non défini" }}",
+                                        text = item.description ?: "Détails non disponibles",
                                         fontSize = 12.sp,
                                         color = MedicalMuted
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = product.date_dernier_scan ?: "",
+                                    text = item.date_action ?: "",
                                     fontSize = 11.sp,
                                     color = Color.Red,
                                     fontWeight = FontWeight.SemiBold

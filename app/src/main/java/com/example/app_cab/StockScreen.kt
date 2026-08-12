@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import androidx.compose.material.icons.filled.Delete
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -26,7 +27,7 @@ fun StockScreen(apiService: ApiService, onBackClick: () -> Unit) {
     var products by remember { mutableStateOf<List<Product>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-    var searchQuery by remember { mutableStateOf("") } // <-- Ajout de l'état pour la recherche
+    var searchQuery by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
@@ -124,7 +125,22 @@ fun StockScreen(apiService: ApiService, onBackClick: () -> Unit) {
                         contentPadding = PaddingValues(bottom = 16.dp)
                     ) {
                         items(filteredProducts) { product ->
-                            ProductItem(product)
+                            ProductItem(
+                                product = product,
+                                onDelete = {
+                                    scope.launch {
+                                        try {
+                                            val response = apiService.deleteProduct(product.id)
+                                            if (response.success) {
+                                                // Retire le produit de la liste locale pour actualiser l'interface instantanément
+                                                products = products.filter { it.id != product.id }
+                                            }
+                                        } catch (e: Exception) {
+                                            // Gérer l'erreur si nécessaire
+                                        }
+                                    }
+                                }
+                            )
                         }
                     }
                 }
@@ -134,7 +150,7 @@ fun StockScreen(apiService: ApiService, onBackClick: () -> Unit) {
 }
 
 @Composable
-fun ProductItem(product: Product) {
+fun ProductItem(product: Product, onDelete: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -152,18 +168,31 @@ fun ProductItem(product: Product) {
                     Text(text = "${product.forme} • ${product.dosage}", fontSize = 13.sp, color = Color(0xFF64748B))
                 }
 
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(if (product.quantite > 50) Color(0xFFE0F2FE) else Color(0xFFFEE2E2))
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                ) {
-                    Text(
-                        text = "${product.quantite} en stock",
-                        color = if (product.quantite > 50) Color(0xFF0EA5E9) else Color(0xFFB91C1C),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Bouton de suppression
+                    IconButton(onClick = onDelete) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "Supprimer",
+                            tint = Color(0xFFB91C1C)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(4.dp))
+
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (product.quantite > 50) Color(0xFFE0F2FE) else Color(0xFFFEE2E2))
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "${product.quantite} en stock",
+                            color = if (product.quantite > 50) Color(0xFF0EA5E9) else Color(0xFFB91C1C),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
+                    }
                 }
             }
 
