@@ -10,28 +10,32 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.currentBackStackEntryAsState
+
+// Variable globale simple pour retenir le rôle de l'utilisateur connecté dans l'app
+var currentUserRole by mutableStateOf("admin")
+// Au même endroit que ton currentUserRole
+var currentUserId by mutableStateOf(1) // 1 par défaut, ou l'ID récupéré lors du login
 
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
     val apiServiceInstance = ApiService.create()
 
-    // Permet de savoir sur quel écran on se trouve actuellement pour gérer la BottomBar
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    // Liste des écrans où l'on veut afficher la barre de navigation du bas
-    val screensWithBottomNav = listOf("home_screen", "stocks", "history")
+    val screensWithBottomNav = listOf("home_screen", "stocks", "history", "admin_home_screen", "user_home_screen")
     val showBottomBar = currentRoute in screensWithBottomNav
 
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
-                // On mappe ta route actuelle avec la clé attendue par ton composant BottomNav
                 val activeKey = when (currentRoute) {
-                    "home_screen" -> "home"
+                    "admin_home_screen", "user_home_screen", "home_screen" -> "home"
                     "stocks" -> "stock"
                     "history" -> "history"
                     else -> "home"
@@ -40,25 +44,18 @@ fun AppNavigation() {
                 BottomNav(
                     active = activeKey,
                     onNavigate = { routeKey ->
-                        // Action lorsqu'on clique sur un onglet de la barre
                         when (routeKey) {
-                            "home" -> navController.navigate("home_screen") {
-                                popUpTo("home_screen") { inclusive = false }
-                                launchSingleTop = true
+                            "home" -> {
+                                val destination = if (currentUserRole == "admin") "admin_home_screen" else "user_home_screen"
+                                navController.navigate(destination) {
+                                    popUpTo(destination) { inclusive = false }
+                                    launchSingleTop = true
+                                }
                             }
-                            "stock" -> navController.navigate("stocks") {
-                                launchSingleTop = true
-                            }
-                            "scan" -> navController.navigate("scan") {
-                                launchSingleTop = true
-                            }
-                            "history" -> navController.navigate("history") {
-                                launchSingleTop = true
-                            }
-                            "alerts" -> {
-                                // TODO: Ajoute ta route d'alertes ici si tu l'as créée
-                                // navController.navigate("alerts")
-                            }
+                            "stock" -> navController.navigate("stocks") { launchSingleTop = true }
+                            "scan" -> navController.navigate("scan") { launchSingleTop = true }
+                            "history" -> navController.navigate("history") { launchSingleTop = true }
+                            "alerts" -> {}
                         }
                     }
                 )
@@ -79,8 +76,18 @@ fun AppNavigation() {
                     LoginScreen(navController)
                 }
 
-                composable("home_screen") {
+                composable("admin_home_screen") {
+                    currentUserRole = "admin" // Met à jour le rôle
                     HomeScreen(navController)
+                }
+
+                composable(route = "user_home_screen") {
+                    currentUserRole = "user" // Met à jour le rôle
+                    UserHomeScreen(
+                        navController = navController,
+                        apiService = ApiService.create(), // Ou ton instance d'ApiService existante
+                        currentUserId = 1 // Remplace par l'ID réel de l'utilisateur connecté stocké lors du login
+                    )
                 }
 
                 composable("stocks") {
@@ -104,25 +111,30 @@ fun AppNavigation() {
                     )
                 }
 
+                // CORRIGÉ : Redirection dynamique selon que c'est un Admin ou un User
                 composable("add_product/{barcode}") { backStackEntry ->
                     val barcodeArg = backStackEntry.arguments?.getString("barcode") ?: ""
+                    val targetHome = if (currentUserRole == "admin") "admin_home_screen" else "user_home_screen"
 
                     AddProductScreen(
                         barcode = barcodeArg,
                         apiService = apiServiceInstance,
+                        userId = 1,
                         onSuccess = {
-                            navController.navigate("home_screen") {
-                                popUpTo("home_screen") { inclusive = true }
+                            navController.navigate(targetHome) {
+                                popUpTo(targetHome) { inclusive = true }
                             }
                         },
                         onBackClick = { navController.popBackStack() }
                     )
                 }
 
+                // CORRIGÉ : Redirection dynamique selon que c'est un Admin ou un User
                 composable("update_stock/{id}/{nom}/{quantite}") { backStackEntry ->
                     val idArg = backStackEntry.arguments?.getString("id")?.toIntOrNull() ?: 0
                     val nomArg = backStackEntry.arguments?.getString("nom") ?: ""
                     val quantiteArg = backStackEntry.arguments?.getString("quantite")?.toIntOrNull() ?: 0
+                    val targetHome = if (currentUserRole == "admin") "admin_home_screen" else "user_home_screen"
 
                     UpdateStockScreen(
                         navController = navController,
@@ -130,15 +142,15 @@ fun AppNavigation() {
                         initialNom = nomArg,
                         initialQuantite = quantiteArg,
                         apiService = apiServiceInstance,
+                        currentUserId = 1,
                         onSuccess = {
-                            navController.navigate("home_screen") {
-                                popUpTo("home_screen") { inclusive = true }
+                            navController.navigate(targetHome) {
+                                popUpTo(targetHome) { inclusive = true }
                             }
                         }
                     )
                 }
 
-                // CORRIGÉ ICI : HistoryScreen prend uniquement le navController comme l'écran Home ou Login
                 composable("history") {
                     HistoryScreen(navController = navController)
                 }

@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
 fun AddProductScreen(
     barcode: String,
     apiService: ApiService,
+    userId: Int,
     onSuccess: () -> Unit,
     onBackClick: () -> Unit
 ) {
@@ -40,7 +41,6 @@ fun AddProductScreen(
     var form by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
-
 
     val bg = Color(0xFFF8FAFC)
     val primary = Color(0xFF0EA5E9)
@@ -89,9 +89,21 @@ fun AddProductScreen(
                     }
                     val qtyInt = quantity.toIntOrNull() ?: 0
                     isLoading = true
+
                     scope.launch {
                         try {
-                            val response = apiService.addProduct(barcode, name, qtyInt, dosage, form, location)
+                            // Utilise directement le paramètre 'userId' reçu par l'écran !
+                            val userIdToSend = userId
+
+                            val response = apiService.addProduct(
+                                barcode = barcode,
+                                name = name,
+                                quantity = qtyInt,
+                                dosage = dosage,
+                                form = form,
+                                location = location,
+                                userId = userIdToSend
+                            )
                             isLoading = false
                             if (response.success) {
                                 Toast.makeText(context, "Produit enregistré", Toast.LENGTH_SHORT).show()
@@ -101,7 +113,8 @@ fun AddProductScreen(
                             }
                         } catch (e: Exception) {
                             isLoading = false
-                            Toast.makeText(context, "Erreur réseau", Toast.LENGTH_SHORT).show()
+                            // Affiche l'erreur exacte dans un Toast long
+                            Toast.makeText(context, "Erreur Retrofit : ${e.javaClass.simpleName} - ${e.message}", Toast.LENGTH_LONG).show()
                         }
                     }
                 },

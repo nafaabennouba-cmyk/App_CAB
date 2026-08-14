@@ -80,7 +80,7 @@ fun ScanScreen(
                 isLoading = true
                 scope.launch {
                     try {
-                        val response = apiService.checkBarcode(fakeBarcode)
+                        val response = apiService.checkBarcode(fakeBarcode,userId = currentUserId)
                         if (response.success && response.product != null) {
                             onProductFound(response.product)
                         } else {

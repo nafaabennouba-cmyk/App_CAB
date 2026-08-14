@@ -2,13 +2,14 @@ package com.example.app_cab
 
 data class LoginRequest(
     val identifiant: String,
-    val mot_de_passe: String
+    val mot_de_passe: String,
 )
 
 data class LoginResponse(
     val success: Boolean,
     val message: String,
-    val user_id: Int?
+    val user_id: Int?,
+    val role: String?
 )
 
 data class ProductResponse(
@@ -39,4 +40,18 @@ data class HistoryItem(
 data class HistoryResponse(
     val success: Boolean,
     val history: List<HistoryItem> // Correction ici : on utilise HistoryItem
+)
+
+data class UserDashboardResponse(
+    val success: Boolean,
+    val total_articles: Int,
+    val scans_jour: Int,
+    val dernieres_actions: List<UserActionItem>
+)
+
+data class UserActionItem(
+    val id: Int,
+    val type: String,
+    val description: String,
+    val time: String
 )

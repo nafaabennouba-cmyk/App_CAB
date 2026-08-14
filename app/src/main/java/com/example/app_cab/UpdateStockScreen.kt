@@ -28,6 +28,7 @@ fun UpdateStockScreen(
     initialNom: String,
     initialQuantite: Int,
     apiService: ApiService,
+    currentUserId: Int,
     onSuccess: () -> Unit
 ) {
     var quantiteInput by remember { mutableStateOf(initialQuantite.toString()) }
@@ -92,7 +93,11 @@ fun UpdateStockScreen(
                     isLoading = true
                     scope.launch {
                         try {
-                            val response = apiService.updateStock(id = productId, quantite = nouvelleQuantite)
+                            val response = apiService.updateStock(
+                                id = productId,
+                                quantite = nouvelleQuantite,
+                                userId = currentUserId
+                            )
 
                             if (response.success) {
                                 Toast.makeText(context, "Quantité mise à jour !", Toast.LENGTH_SHORT).show()
@@ -117,43 +122,45 @@ fun UpdateStockScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            // Bouton de suppression affiché uniquement si l'utilisateur est admin
+            if (currentUserRole == "admin") {
+                Spacer(modifier = Modifier.height(8.dp))
 
-            // Bouton de suppression
-            Button(
-                onClick = {
-                    scope.launch {
-                        try {
-                            val response = apiService.deleteProduct(productId)
-                            if (response.success) {
-                                Toast.makeText(context, "Article supprimé avec succès", Toast.LENGTH_SHORT).show()
-                                navController.popBackStack()
-                            } else {
-                                Toast.makeText(context, "Erreur lors de la suppression", Toast.LENGTH_SHORT).show()
+                Button(
+                    onClick = {
+                        scope.launch {
+                            try {
+                                val response = apiService.deleteProduct(productId)
+                                if (response.success) {
+                                    Toast.makeText(context, "Article supprimé avec succès", Toast.LENGTH_SHORT).show()
+                                    navController.popBackStack()
+                                } else {
+                                    Toast.makeText(context, "Erreur lors de la suppression", Toast.LENGTH_SHORT).show()
+                                }
+                            } catch (e: Exception) {
+                                Toast.makeText(context, "Erreur réseau : ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
                             }
-                        } catch (e: Exception) {
-                            Toast.makeText(context, "Erreur réseau : ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
                         }
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFEE2E2))
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Delete,
-                    contentDescription = "Supprimer",
-                    tint = Color(0xFFB91C1C)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Supprimer cet article",
-                    color = Color(0xFFB91C1C),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFEE2E2))
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Supprimer",
+                        tint = Color(0xFFB91C1C)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Supprimer cet article",
+                        color = Color(0xFFB91C1C),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
     }

@@ -19,7 +19,8 @@ interface ApiService {
         @Field("quantite") quantity: Int,
         @Field("dosage") dosage: String,
         @Field("forme") form: String,
-        @Field("emplacement") location: String
+        @Field("emplacement") location: String,
+        @Field("user_id") userId: Int // <--- Ajouté ici
     ): AddProductResponse
 
     @POST("login.php")
@@ -30,14 +31,16 @@ interface ApiService {
 
     @GET("check_barcode.php")
     suspend fun checkBarcode(
-        @Query("code_barre") barcode: String
+        @Query("code_barre") barcode: String,
+        @Query("user_id") userId: Int
     ): BarcodeResponse
 
     @FormUrlEncoded
     @POST("update_stock.php")
     suspend fun updateStock(
         @Field("id") id: Int,
-        @Field("quantite") quantite: Int
+        @Field("quantite") quantite: Int,
+        @Field("user_id") userId: Int
     ): ProductResponse
 
     @GET("get_history.php")
@@ -49,6 +52,11 @@ interface ApiService {
     suspend fun deleteProduct(
         @Field("id") id: Int
     ): ProductResponse
+
+    @GET("get_user_dashboard.php")
+    suspend fun getUserDashboard(
+        @Query("user_id") userId: Int
+    ): UserDashboardResponse
 
     companion object {
         private const val BASE_URL = "http://10.0.2.2/api_stock/"

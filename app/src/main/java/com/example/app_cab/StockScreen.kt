@@ -169,16 +169,17 @@ fun ProductItem(product: Product, onDelete: () -> Unit) {
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Bouton de suppression
-                    IconButton(onClick = onDelete) {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = "Supprimer",
-                            tint = Color(0xFFB91C1C)
-                        )
+                    // Afficher le bouton de suppression uniquement si l'utilisateur est admin
+                    if (currentUserRole == "admin") {
+                        IconButton(onClick = onDelete) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = "Supprimer",
+                                tint = Color(0xFFB91C1C)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(4.dp))
                     }
-
-                    Spacer(modifier = Modifier.width(4.dp))
 
                     Box(
                         modifier = Modifier

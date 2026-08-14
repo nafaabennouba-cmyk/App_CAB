@@ -65,14 +65,32 @@ fun LoginScreen(navController: NavController) {
                 coroutineScope.launch {
                     try {
                         val apiService = ApiService.create()
-                        // On passe les variables username et password saisis à notre modèle
                         val response = apiService.login(LoginRequest(username, password))
 
                         if (response.success) {
                             Toast.makeText(context, "Bienvenue !", Toast.LENGTH_SHORT).show()
-                            navController.navigate("home_screen") {
-                                popUpTo("login_screen") { inclusive = true }
+
+                            // 1. Stocker l'ID réel renvoyé par le serveur
+                            // (Remplace 'response.userId' par le nom exact du champ dans ta classe de réponse Kotlin)
+                            currentUserId = response.user_id ?: 1
+
+                            // 2. Récupérer le rôle renvoyé par le serveur (par défaut "user" si vide)
+                            val role = response.role ?: "user"
+
+                            // 3. Mettre à jour le rôle global
+                            currentUserRole = role
+
+                            // 4. Rediriger selon le rôle
+                            if (role == "admin") {
+                                navController.navigate("admin_home_screen") {
+                                    popUpTo("login_screen") { inclusive = true }
+                                }
+                            } else {
+                                navController.navigate("user_home_screen") {
+                                    popUpTo("login_screen") { inclusive = true }
+                                }
                             }
+
                         } else {
                             Toast.makeText(context, response.message, Toast.LENGTH_LONG).show()
                         }
