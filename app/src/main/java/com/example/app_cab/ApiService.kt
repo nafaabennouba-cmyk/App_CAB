@@ -1,5 +1,6 @@
 package com.example.app_cab
 
+import com.google.gson.GsonBuilder
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.Body
@@ -58,13 +59,18 @@ interface ApiService {
         @Query("user_id") userId: Int
     ): UserDashboardResponse
 
+    @POST("update_profile.php")
+    suspend fun updateProfile(
+        @Body request: UpdateProfileRequest
+    ): GenericResponse
+
     companion object {
         private const val BASE_URL = "http://10.0.2.2/api_stock/"
 
         fun create(): ApiService {
             return Retrofit.Builder()
                 .baseUrl(BASE_URL)
-                .addConverterFactory(GsonConverterFactory.create())
+                .addConverterFactory(GsonConverterFactory.create(GsonBuilder().setLenient().create()))
                 .build()
                 .create(ApiService::class.java)
         }

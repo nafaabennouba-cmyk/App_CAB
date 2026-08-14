@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -28,7 +27,7 @@ fun AppNavigation() {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    val screensWithBottomNav = listOf("home_screen", "stocks", "history", "admin_home_screen", "user_home_screen")
+    val screensWithBottomNav = listOf("home_screen", "stocks", "history", "admin_home_screen", "user_home_screen", "account")
     val showBottomBar = currentRoute in screensWithBottomNav
 
     Scaffold(
@@ -38,6 +37,7 @@ fun AppNavigation() {
                     "admin_home_screen", "user_home_screen", "home_screen" -> "home"
                     "stocks" -> "stock"
                     "history" -> "history"
+                    "account" -> "account"
                     else -> "home"
                 }
 
@@ -55,7 +55,7 @@ fun AppNavigation() {
                             "stock" -> navController.navigate("stocks") { launchSingleTop = true }
                             "scan" -> navController.navigate("scan") { launchSingleTop = true }
                             "history" -> navController.navigate("history") { launchSingleTop = true }
-                            "alerts" -> {}
+                            "account" -> navController.navigate("account") { launchSingleTop = true }
                         }
                     }
                 )
@@ -85,8 +85,8 @@ fun AppNavigation() {
                     currentUserRole = "user" // Met à jour le rôle
                     UserHomeScreen(
                         navController = navController,
-                        apiService = ApiService.create(), // Ou ton instance d'ApiService existante
-                        currentUserId = 1 // Remplace par l'ID réel de l'utilisateur connecté stocké lors du login
+                        apiService = apiServiceInstance,
+                        currentUserId = currentUserId
                     )
                 }
 
@@ -111,7 +111,23 @@ fun AppNavigation() {
                     )
                 }
 
-                // CORRIGÉ : Redirection dynamique selon que c'est un Admin ou un User
+                composable("account") {
+                    AccountScreen(
+                        navController = navController,
+                        apiService = apiServiceInstance,
+                        onLogout = {
+                            // Réinitialisation des variables globales de session
+                            currentUserRole = "user"
+                            currentUserId = 1
+
+                            // Redirection vers l'écran de connexion en vidant tout l'historique
+                            navController.navigate("login_screen") {
+                                popUpTo(0) { inclusive = true }
+                            }
+                        }
+                    )
+                }
+
                 composable("add_product/{barcode}") { backStackEntry ->
                     val barcodeArg = backStackEntry.arguments?.getString("barcode") ?: ""
                     val targetHome = if (currentUserRole == "admin") "admin_home_screen" else "user_home_screen"
@@ -119,7 +135,7 @@ fun AppNavigation() {
                     AddProductScreen(
                         barcode = barcodeArg,
                         apiService = apiServiceInstance,
-                        userId = 1,
+                        userId = currentUserId,
                         onSuccess = {
                             navController.navigate(targetHome) {
                                 popUpTo(targetHome) { inclusive = true }
@@ -129,7 +145,6 @@ fun AppNavigation() {
                     )
                 }
 
-                // CORRIGÉ : Redirection dynamique selon que c'est un Admin ou un User
                 composable("update_stock/{id}/{nom}/{quantite}") { backStackEntry ->
                     val idArg = backStackEntry.arguments?.getString("id")?.toIntOrNull() ?: 0
                     val nomArg = backStackEntry.arguments?.getString("nom") ?: ""
@@ -142,10 +157,11 @@ fun AppNavigation() {
                         initialNom = nomArg,
                         initialQuantite = quantiteArg,
                         apiService = apiServiceInstance,
-                        currentUserId = 1,
+                        currentUserId = currentUserId,
+                        currentUserRole = currentUserRole,
                         onSuccess = {
                             navController.navigate(targetHome) {
-                                popUpTo(targetHome) { inclusive = true }
+                                popUpTo(targetHome) { inclusive = false }
                             }
                         }
                     )

@@ -35,10 +35,10 @@ fun BottomNav(
 ) {
     val items = listOf(
         NavItem("home", "Accueil", Icons.Default.Home),
-        NavItem("stock", "Stock", Icons.Default.Inventory2), // Remplacé ici pour éviter le rouge
+        NavItem("stock", "Stock", Icons.Default.Inventory2),
         NavItem("scan", "", Icons.Default.QrCodeScanner, central = true),
         NavItem("history", "Historique", Icons.Default.History),
-        NavItem("alerts", "Alertes", Icons.Default.TrendingUp)
+        NavItem("account", "Compte", Icons.Default.Person) // <--- Remplacé ici
     )
 
     Box(
@@ -65,7 +65,7 @@ fun BottomNav(
                         modifier = Modifier.size(56.dp)
                     ) {
                         Column(
-                            horizontalAlignment = Alignment.CenterHorizontally, // Utilise CenterHorizontally ici
+                            horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
                             Icon(
@@ -87,7 +87,7 @@ fun BottomNav(
             }
         }
 
-        // Bouton central "Scan" surélevé[cite: 1]
+        // Bouton central "Scan" surélevé
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)

@@ -1,4 +1,6 @@
 package com.example.app_cab
+import retrofit2.http.Body
+import retrofit2.http.POST
 
 data class LoginRequest(
     val identifiant: String,
@@ -54,4 +56,14 @@ data class UserActionItem(
     val type: String,
     val description: String,
     val time: String
+)
+
+data class UpdateProfileRequest(
+    val user_id: Int,
+    val username: String,
+    val password: String
+)
+data class GenericResponse(
+    val success: Boolean,
+    val message: String?
 )
