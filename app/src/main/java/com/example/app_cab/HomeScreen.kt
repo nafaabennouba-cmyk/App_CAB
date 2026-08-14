@@ -55,10 +55,9 @@ fun HomeScreen(navController: NavController) {
                 }
 
                 // 2. Récupération de l'historique des scans pour les dernières actions
-                // 2. Récupération de l'historique des scans
                 val historyResponse = apiService.getScanHistory()
                 if (historyResponse.success) {
-                    recentHistory = historyResponse.history.take(3) // Utilise .history au lieu de .products
+                    recentHistory = historyResponse.history.take(3)
                 }
             } catch (e: Exception) {
                 totalArticlesCount = "0"
@@ -93,16 +92,41 @@ fun HomeScreen(navController: NavController) {
                     Text(text = "Pharmacie App_CAB", fontSize = 22.sp, color = MedicalInk, fontWeight = FontWeight.ExtraBold)
                 }
 
+                // Cloche de notification avec badge dynamique
                 Box(
                     modifier = Modifier
                         .size(42.dp)
                         .clip(CircleShape)
                         .background(MedicalSurface)
-                        .clickable { navController.navigate("stocks") }
+                        .clickable { navController.navigate("alerts") }
                         .padding(9.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(imageVector = Icons.Default.Notifications, contentDescription = "Alertes", tint = Color(0xFF334155), modifier = Modifier.size(22.dp))
+                    Icon(
+                        imageVector = Icons.Default.Notifications,
+                        contentDescription = "Alertes",
+                        tint = Color(0xFF334155),
+                        modifier = Modifier.size(22.dp)
+                    )
+
+                    // Badge rouge de notification
+                    if (alertesCount != "..." && alertesCount != "0") {
+                        Box(
+                            modifier = Modifier
+                                .size(16.dp)
+                                .align(Alignment.TopEnd)
+                                .clip(CircleShape)
+                                .background(Color(0xFFB91C1C)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = alertesCount,
+                                fontSize = 9.sp,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
             }
 
@@ -160,7 +184,6 @@ fun HomeScreen(navController: NavController) {
                 }
 
                 // Alertes Rupture
-                // Alertes Rupture
                 Card(
                     modifier = Modifier.weight(1f).clickable { navController.navigate("alerts") },
                     shape = RoundedCornerShape(16.dp),
@@ -175,7 +198,6 @@ fun HomeScreen(navController: NavController) {
                             Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = Color(0xFFB91C1C), modifier = Modifier.size(20.dp))
                         }
                         Spacer(modifier = Modifier.height(12.dp))
-                        // Chiffre en ROUGE
                         Text(text = alertesCount, fontSize = 18.sp, color = Color(0xFFB91C1C), fontWeight = FontWeight.ExtraBold)
                         Text(text = "Alerte de rupture", fontSize = 11.sp, color = MedicalMuted, fontWeight = FontWeight.SemiBold)
                     }
@@ -230,7 +252,6 @@ fun HomeScreen(navController: NavController) {
                                     Text(text = item.action_type ?: "Action", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MedicalInk)
                                     Text(text = item.description ?: "", fontSize = 12.sp, color = MedicalMuted)
                                 }
-                                // Date de l'action en ROUGE
                                 Text(
                                     text = item.date_action ?: "",
                                     fontSize = 11.sp,

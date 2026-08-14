@@ -183,7 +183,12 @@ fun AppNavigation() {
                 composable("alerts") {
                     AlertsScreen(
                         navController = navController,
-                        apiService = apiServiceInstance
+                    )
+                }
+
+                composable("alerts_screen") {
+                    AlertsScreen(
+                        navController = navController,
                     )
                 }
             }

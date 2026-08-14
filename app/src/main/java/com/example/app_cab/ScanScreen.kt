@@ -76,7 +76,7 @@ fun ScanScreen(
 
         FloatingActionButton(
             onClick = {
-                val fakeBarcode = "34009349254234"
+                val fakeBarcode = "34009349253245364234"
                 isLoading = true
                 scope.launch {
                     try {

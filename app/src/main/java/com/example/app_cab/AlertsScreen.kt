@@ -17,13 +17,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
-import androidx.compose.material.icons.filled.Delete
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AlertsScreen(navController: NavController, apiService: ApiService) {
+fun AlertsScreen(navController: NavController) {
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
+    val apiService = ApiService.create()
 
     var alertList by remember { mutableStateOf<List<Product>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
@@ -33,7 +33,7 @@ fun AlertsScreen(navController: NavController, apiService: ApiService) {
             try {
                 val response = apiService.getProducts()
                 if (response.success) {
-                    // On filtre uniquement les produits dont la quantité est inférieure à 10
+                    // Filtrer les produits dont la quantité est inférieure à 30 (stock critique)
                     alertList = response.products.filter { it.quantite < 30 }
                 }
             } catch (e: Exception) {
@@ -112,33 +112,9 @@ fun AlertsScreen(navController: NavController, apiService: ApiService) {
                                         color = MedicalMuted
                                     )
                                 }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    // --- Bouton Supprimer ---
-                                    IconButton(
-                                        onClick = {
-                                            scope.launch {
-                                                try {
-                                                    val response = apiService.deleteProduct(product.id)
-                                                    if (response.success) {
-                                                        // Met à jour la liste locale des alertes
-                                                        alertList = alertList.filter { it.id != product.id }
-                                                    }
-                                                } catch (e: Exception) {
-                                                    // Gérer l'erreur
-                                                }
-                                            }
-                                        }
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Delete,
-                                            contentDescription = "Supprimer",
-                                            tint = Color(0xFFB91C1C)
-                                        )
-                                    }
-                                }
 
                                 Spacer(modifier = Modifier.width(4.dp))
-                                // Badge quantité critique en rouge
+
                                 Surface(
                                     shape = RoundedCornerShape(8.dp),
                                     color = Color(0xFFFEE2E2)
