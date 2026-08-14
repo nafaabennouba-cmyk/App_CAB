@@ -76,6 +76,15 @@ fun AppNavigation() {
                     LoginScreen(navController)
                 }
 
+                // --- AJOUT DE LA ROUTE "forgot_password" ICI ---
+                composable("forgot_password") {
+                    ForgotPasswordScreen(
+                        navController = navController,
+                        apiService = apiServiceInstance
+                    )
+                }
+                // ----------------------------------------------
+
                 composable("admin_home_screen") {
                     currentUserRole = "admin" // Met à jour le rôle
                     HomeScreen(navController)

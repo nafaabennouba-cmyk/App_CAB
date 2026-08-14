@@ -64,6 +64,11 @@ interface ApiService {
         @Body request: UpdateProfileRequest
     ): GenericResponse
 
+    @POST("forgot_password.php")
+    suspend fun forgotPassword(
+        @Body request: ForgotPasswordRequest
+    ): GenericResponse
+
     companion object {
         private const val BASE_URL = "http://10.0.2.2/api_stock/"
 

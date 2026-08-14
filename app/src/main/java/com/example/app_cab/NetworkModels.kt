@@ -67,3 +67,8 @@ data class GenericResponse(
     val success: Boolean,
     val message: String?
 )
+
+data class ForgotPasswordRequest(
+    val identifiant: String,
+    val nouveau_mot_de_passe: String
+)

@@ -109,10 +109,10 @@ fun LoginScreen(navController: NavController) {
 
         Text(
             text = "Forgot password?",
-            color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.clickable {
-                Log.i("Navigation", "Clic sur mot de passe oublié")
-            }
+                navController.navigate("forgot_password")
+            },
+            color = MaterialTheme.colorScheme.primary
         )
     }
 }
