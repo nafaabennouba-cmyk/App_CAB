@@ -165,7 +165,7 @@ fun HomeScreen(navController: NavController) {
             ) {
                 // Articles en stock
                 Card(
-                    modifier = Modifier.weight(1f).clickable { navController.navigate("stocks") },
+                    modifier = Modifier.weight(1f).clickable { navController.navigate("product_list") },
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MedicalSurface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)

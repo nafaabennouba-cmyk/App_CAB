@@ -106,10 +106,15 @@ fun AppNavigation() {
                 }
 
                 composable("scan") {
+                    // On récupère ou initialise le ProductViewModel pour la recherche locale
+                    val productViewModel: ProductViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+
                     ScanScreen(
-                        apiService = apiServiceInstance,
+                        viewModel = productViewModel,
                         onProductFound = { product ->
-                            navController.navigate("update_stock/${product.id}/${product.nom}/${product.quantite}")
+                            // Utilisation de remoteId (ou id selon ton entité) et adaptation des champs
+                            val id = product.remoteId ?: 0
+                            navController.navigate("update_stock/$id/${product.nom}/${product.quantite}")
                         },
                         onNewProduct = { barcode ->
                             navController.navigate("add_product/$barcode")
@@ -120,6 +125,9 @@ fun AppNavigation() {
                     )
                 }
 
+                composable(route = "product_list") {
+                    ProductListScreen(navController = navController)
+                }
                 composable("account") {
                     AccountScreen(
                         navController = navController,
@@ -166,8 +174,8 @@ fun AppNavigation() {
                         initialNom = nomArg,
                         initialQuantite = quantiteArg,
                         apiService = apiServiceInstance,
-                        currentUserId = currentUserId,
                         currentUserRole = currentUserRole,
+                        currentUserId = currentUserId, // <--- Ajoute cette ligne ici
                         onSuccess = {
                             navController.navigate(targetHome) {
                                 popUpTo(targetHome) { inclusive = false }

@@ -1,13 +1,11 @@
 package com.example.app_cab
 
-import android.view.ViewGroup
 import android.widget.Toast
 import androidx.camera.core.*
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
@@ -25,8 +23,8 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun ScanScreen(
-    apiService: ApiService,
-    onProductFound: (Product) -> Unit,
+    viewModel: ProductViewModel,
+    onProductFound: (ProductEntity) -> Unit,
     onNewProduct: (String) -> Unit,
     onBackClick: () -> Unit
 ) {
@@ -36,8 +34,7 @@ fun ScanScreen(
     var isLoading by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
-
-
+        // Aperçu de la caméra (Rétabli pour éviter l'écran blanc)
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
@@ -55,6 +52,7 @@ fun ScanScreen(
             }
         )
 
+        // Cadre de visée
         Canvas(modifier = Modifier.fillMaxSize()) {
             val rectSize = 300.dp.toPx()
             val canvasWidth = size.width
@@ -67,6 +65,7 @@ fun ScanScreen(
             )
         }
 
+        // Bouton Retour
         IconButton(
             onClick = onBackClick,
             modifier = Modifier.padding(16.dp).align(Alignment.TopStart).statusBarsPadding()
@@ -74,22 +73,18 @@ fun ScanScreen(
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour", tint = Color.White)
         }
 
+        // Bouton Scan / Test (Recherche locale Room)
         FloatingActionButton(
             onClick = {
-                val fakeBarcode = "34009349253245364234"
+                val fakeBarcode = 1 // ID de test dans Room
                 isLoading = true
-                scope.launch {
-                    try {
-                        val response = apiService.checkBarcode(fakeBarcode,userId = currentUserId)
-                        if (response.success && response.product != null) {
-                            onProductFound(response.product)
-                        } else {
-                            onNewProduct(fakeBarcode)
-                        }
-                    } catch (e: Exception) {
-                        Toast.makeText(context, "Erreur réseau", Toast.LENGTH_SHORT).show()
-                    } finally {
-                        isLoading = false
+
+                viewModel.searchProductForScan(fakeBarcode) { product ->
+                    isLoading = false
+                    if (product != null) {
+                        onProductFound(product)
+                    } else {
+                        Toast.makeText(context, "Produit introuvable en local. Synchronisez d'abord !", Toast.LENGTH_SHORT).show()
                     }
                 }
             },

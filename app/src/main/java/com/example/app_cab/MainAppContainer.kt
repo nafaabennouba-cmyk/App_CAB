@@ -42,11 +42,19 @@ fun MainAppContainer(apiService: ApiService) {
                     }
                 }
                 "scan" -> {
-                    // Ton écran de Scan existant
+                    // On récupère le ProductViewModel pour la recherche locale hors-ligne
+                    val productViewModel: ProductViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+
                     ScanScreen(
-                        apiService = apiService,
-                        onProductFound = { /* Action produit trouvé */ },
-                        onNewProduct = { /* Action nouveau produit */ },
+                        viewModel = productViewModel, // On passe le viewModel et non l'apiService
+                        onProductFound = { product ->
+                            // Action produit trouvé avec le remoteId de Room
+                            val id = product.remoteId ?: 0
+                            // (Adapte selon ta navigation si besoin, ou garde ton action)
+                        },
+                        onNewProduct = { barcode ->
+                            // Action nouveau produit
+                        },
                         onBackClick = { currentScreen = "home" }
                     )
                 }
