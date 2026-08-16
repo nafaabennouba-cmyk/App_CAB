@@ -22,7 +22,6 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
         )
 
     init {
-        // Au lancement ou au retour du réseau, on lance la synchro complète
         refreshProducts()
     }
 
@@ -30,41 +29,36 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             try {
                 // ÉTAPE 1 : SYNCHRONISATION MONTANTE (PUSH)
-                // On récupère tout ce qui a été modifié hors-ligne (isSynced = false)
                 val unsyncedProducts = productDao.getUnsyncedProducts()
                 for (product in unsyncedProducts) {
                     try {
-                        // On pousse chaque modification vers MySQL
                         apiService.updateStock(
                             id = product.remoteId ?: 0,
                             quantite = product.quantite,
-                            userId = 1 // Remplace par ton ID utilisateur courant si besoin
+                            userId = 1
                         )
-                        // Si l'appel réussit, on marque le produit comme synchronisé en local
                         productDao.updateProduct(product.copy(isSynced = true))
                     } catch (e: Exception) {
-                        // Si le réseau est encore instable, on laisse isSynced = false pour réessayer plus tard
                         e.printStackTrace()
                     }
                 }
 
                 // ÉTAPE 2 : SYNCHRONISATION DESCENDANTE (PULL)
-                // Maintenant que les modifs locales ont été envoyées, on récupère le stock frais de MySQL
                 val response = apiService.getProducts()
-                if (response.success) {
+                if (response.success && response.products != null) {
                     productDao.deleteSyncedProducts()
 
                     val remoteEntities = response.products.map { product ->
                         ProductEntity(
                             remoteId = product.id,
-                            nom = product.nom,
+                            codeBarre = product.code_barre ?: "",
+                            nom = product.nom ?: "Inconnu",
                             quantite = product.quantite,
-                            emplacement = product.emplacement,
+                            emplacement = product.emplacement ?: "",
                             isSynced = true
                         )
                     }
 
-                    // On récupère à nouveau la liste des non-synchro (au cas où il y en a eu de nouvelles entre temps)
                     val remainingUnsynced = productDao.getUnsyncedProducts()
                     val unsyncedRemoteIds = remainingUnsynced.mapNotNull { it.remoteId }
 
@@ -72,7 +66,9 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
                         remoteEntity.remoteId !in unsyncedRemoteIds
                     }
 
-                    productDao.insertAll(entitiesToInsert)
+                    if (entitiesToInsert.isNotEmpty()) {
+                        productDao.insertAll(entitiesToInsert)
+                    }
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -84,7 +80,7 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             var isSuccess = false
             try {
-                val response = apiService.updateStock(
+                apiService.updateStock(
                     id = product.remoteId ?: 0,
                     quantite = newQuantity,
                     userId = currentUserId
@@ -95,14 +91,12 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
                 e.printStackTrace()
             }
 
-            // Mise à jour locale dans Room
-            val targetId = product.remoteId ?: 0
-            val existingProduct = productDao.searchProduct(targetId, "")
+            val existingProduct = productDao.searchProductByBarcode(product.codeBarre)
 
             if (existingProduct != null) {
                 val updatedProduct = existingProduct.copy(
                     quantite = newQuantity,
-                    isSynced = isSuccess // false si hors-ligne, true si l'API a répondu
+                    isSynced = isSuccess
                 )
                 productDao.updateProduct(updatedProduct)
             } else {
@@ -115,10 +109,36 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun searchProductForScan(productId: Int, onResult: (ProductEntity?) -> Unit) {
+    fun searchProductForScan(barcode: String, onResult: (ProductEntity?) -> Unit) {
+        // On nettoie le code-barres scanné (suppression des espaces et sauts de ligne)
+        val cleanedBarcode = barcode.trim()
+
         viewModelScope.launch {
-            val product = productDao.searchProduct(productId, "")
-            onResult(product)
+            try {
+                val product = productDao.searchProductByBarcode(cleanedBarcode)
+                android.util.Log.d("ScanDebug", "Recherche du code 'supprimé espaces' -> [$cleanedBarcode] -> Résultat trouvé : ${product?.nom ?: "Aucun"}")
+                onResult(product)
+            } catch (e: Exception) {
+                e.printStackTrace()
+                onResult(null)
+            }
+        }
+    }
+
+    // --- FONCTION DE SUPPRESSION (MySQL + Room) ---
+    fun deleteProduct(product: ProductEntity) {
+        viewModelScope.launch {
+            try {
+                // 1. Supprime de la base de données distante MySQL via l'API
+                if (product.remoteId != null && product.remoteId != 0) {
+                    apiService.deleteProduct(product.remoteId)
+                }
+
+                // 2. Supprime de la base de données locale Room
+                productDao.deleteProduct(product)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 }

@@ -76,14 +76,12 @@ fun AppNavigation() {
                     LoginScreen(navController)
                 }
 
-                // --- AJOUT DE LA ROUTE "forgot_password" ICI ---
                 composable("forgot_password") {
                     ForgotPasswordScreen(
                         navController = navController,
                         apiService = apiServiceInstance
                     )
                 }
-                // ----------------------------------------------
 
                 composable("admin_home_screen") {
                     currentUserRole = "admin" // Met à jour le rôle
@@ -106,15 +104,14 @@ fun AppNavigation() {
                 }
 
                 composable("scan") {
-                    // On récupère ou initialise le ProductViewModel pour la recherche locale
                     val productViewModel: ProductViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
 
                     ScanScreen(
                         viewModel = productViewModel,
                         onProductFound = { product ->
-                            // Utilisation de remoteId (ou id selon ton entité) et adaptation des champs
                             val id = product.remoteId ?: 0
-                            navController.navigate("update_stock/$id/${product.nom}/${product.quantite}")
+                            // TRANSMISSION DES 4 PARAMÈTRES ATTENDUS PAR UPDATE_STOCK
+                            navController.navigate("update_stock/$id/${product.nom}/${product.quantite}/${product.codeBarre}")
                         },
                         onNewProduct = { barcode ->
                             navController.navigate("add_product/$barcode")
@@ -128,16 +125,15 @@ fun AppNavigation() {
                 composable(route = "product_list") {
                     ProductListScreen(navController = navController)
                 }
+
                 composable("account") {
                     AccountScreen(
                         navController = navController,
                         apiService = apiServiceInstance,
                         onLogout = {
-                            // Réinitialisation des variables globales de session
                             currentUserRole = "user"
                             currentUserId = 1
 
-                            // Redirection vers l'écran de connexion en vidant tout l'historique
                             navController.navigate("login_screen") {
                                 popUpTo(0) { inclusive = true }
                             }
@@ -162,20 +158,22 @@ fun AppNavigation() {
                     )
                 }
 
-                composable("update_stock/{id}/{nom}/{quantite}") { backStackEntry ->
+                composable("update_stock/{id}/{nom}/{quantite}/{codeBarre}") { backStackEntry ->
                     val idArg = backStackEntry.arguments?.getString("id")?.toIntOrNull() ?: 0
                     val nomArg = backStackEntry.arguments?.getString("nom") ?: ""
                     val quantiteArg = backStackEntry.arguments?.getString("quantite")?.toIntOrNull() ?: 0
+                    val codeBarreArg = backStackEntry.arguments?.getString("codeBarre") ?: ""
                     val targetHome = if (currentUserRole == "admin") "admin_home_screen" else "user_home_screen"
 
                     UpdateStockScreen(
                         navController = navController,
                         productId = idArg,
+                        initialCodeBarre = codeBarreArg,
                         initialNom = nomArg,
                         initialQuantite = quantiteArg,
                         apiService = apiServiceInstance,
                         currentUserRole = currentUserRole,
-                        currentUserId = currentUserId, // <--- Ajoute cette ligne ici
+                        currentUserId = currentUserId,
                         onSuccess = {
                             navController.navigate(targetHome) {
                                 popUpTo(targetHome) { inclusive = false }

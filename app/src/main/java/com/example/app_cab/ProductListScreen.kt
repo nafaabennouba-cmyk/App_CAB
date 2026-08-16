@@ -78,29 +78,14 @@ fun ProductListScreen(navController: NavController, viewModel: ProductViewModel 
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(productList) { product ->
-                            Card(
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(modifier = Modifier.padding(16.dp)) {
-                                    Text(text = product.nom, style = MaterialTheme.typography.titleMedium)
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(text = "Quantité : ${product.quantite}", style = MaterialTheme.typography.bodyMedium)
-                                    Text(text = "Emplacement : ${product.emplacement}", style = MaterialTheme.typography.bodyMedium)
-
-                                    // Indicateur visuel si le produit a des modifications locales non synchronisées
-                                    if (!product.isSynced) {
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                            text = "Modifié hors-ligne (En attente de synco)",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.error
-                                        )
-                                    }
-                                }
-                            }
+                            // Utilisation de la même carte moderne avec gestion de la suppression admin
+                            ProductEntityItem(
+                                product = product,
+                                onDelete = { viewModel.deleteProduct(product) }
+                            )
                         }
                     }
                 }

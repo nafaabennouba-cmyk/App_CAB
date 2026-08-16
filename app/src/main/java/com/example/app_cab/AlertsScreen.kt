@@ -32,7 +32,7 @@ fun AlertsScreen(navController: NavController) {
         scope.launch {
             try {
                 val response = apiService.getProducts()
-                if (response.success) {
+                if (response.success && response.products != null) {
                     // Filtrer les produits dont la quantité est inférieure à 30 (stock critique)
                     alertList = response.products.filter { it.quantite < 30 }
                 }
@@ -100,14 +100,14 @@ fun AlertsScreen(navController: NavController) {
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = product.nom,
+                                        text = product.nom ?: "Sans nom",
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = MedicalInk
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = "Emplacement : ${product.emplacement.ifEmpty { "Non défini" }}",
+                                        text = "Emplacement : ${product.emplacement?.ifEmpty { "Non défini" } ?: "Non défini"}",
                                         fontSize = 12.sp,
                                         color = MedicalMuted
                                     )

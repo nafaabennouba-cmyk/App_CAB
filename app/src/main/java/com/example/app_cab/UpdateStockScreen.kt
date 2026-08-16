@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 fun UpdateStockScreen(
     navController: NavController,
     productId: Int,
+    initialCodeBarre: String, // <--- Ajoute ceci ici
     initialNom: String,
     initialQuantite: Int,
     apiService: ApiService,

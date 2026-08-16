@@ -74,17 +74,20 @@ fun ScanScreen(
         }
 
         // Bouton Scan / Test (Recherche locale Room)
+        // Bouton Scan / Test (Recherche locale Room)
         FloatingActionButton(
             onClick = {
-                val fakeBarcode = 1 // ID de test dans Room
+                val testBarcode = "1245346578769" // <--- Ton vrai code-barres de test en dur
                 isLoading = true
 
-                viewModel.searchProductForScan(fakeBarcode) { product ->
+                viewModel.searchProductForScan(testBarcode) { product ->
                     isLoading = false
                     if (product != null) {
+                        // Le produit existe dans Room -> on peut le modifier (quantité, etc.)
                         onProductFound(product)
                     } else {
-                        Toast.makeText(context, "Produit introuvable en local. Synchronisez d'abord !", Toast.LENGTH_SHORT).show()
+                        // Le produit n'existe pas -> on l'ajoute comme nouveau médicament
+                        onNewProduct(testBarcode)
                     }
                 }
             },
