@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 fun UpdateStockScreen(
     navController: NavController,
     productId: Int,
-    initialCodeBarre: String, // <--- Ajoute ceci ici
+    initialCodeBarre: String,
     initialNom: String,
     initialQuantite: Int,
     apiService: ApiService,
@@ -99,20 +99,18 @@ fun UpdateStockScreen(
                         try {
                             val productEntity = ProductEntity(
                                 remoteId = productId,
+                                codeBarre = initialCodeBarre,
                                 nom = initialNom,
-                                quantite = initialQuantite,
+                                quantite = nouvelleQuantite,
                                 emplacement = "",
                                 isSynced = false
                             )
 
-                            // Appel avec les 3 arguments requis
                             productViewModel.updateProductQuantity(
                                 product = productEntity,
                                 newQuantity = nouvelleQuantite,
                                 currentUserId = currentUserId
                             )
-
-                            productViewModel.refreshProducts()
 
                             Toast.makeText(context, "Quantité mise à jour !", Toast.LENGTH_SHORT).show()
                             onSuccess()
@@ -133,22 +131,25 @@ fun UpdateStockScreen(
                 }
             }
 
-            // Bouton suppression (Admin seulement)
+            // Bouton suppression (Admin seulement) - CORRIGÉ ICI
             if (currentUserRole == "admin") {
                 Button(
                     onClick = {
                         scope.launch {
-                            try {
-                                val response = apiService.deleteProduct(productId)
-                                if (response.success) {
-                                    Toast.makeText(context, "Article supprimé", Toast.LENGTH_SHORT).show()
-                                    navController.popBackStack()
-                                } else {
-                                    Toast.makeText(context, "Erreur suppression", Toast.LENGTH_SHORT).show()
-                                }
-                            } catch (e: Exception) {
-                                Toast.makeText(context, "Erreur réseau : ${e.localizedMessage}", Toast.LENGTH_LONG).show()
-                            }
+                            val productEntity = ProductEntity(
+                                remoteId = productId,
+                                codeBarre = initialCodeBarre,
+                                nom = initialNom,
+                                quantite = initialQuantite,
+                                emplacement = "",
+                                isSynced = true
+                            )
+
+                            // On passe par le ViewModel pour gérer le mode online/offline proprement
+                            productViewModel.deleteProduct(productEntity)
+
+                            Toast.makeText(context, "Article supprimé", Toast.LENGTH_SHORT).show()
+                            navController.popBackStack()
                         }
                     },
                     modifier = Modifier.fillMaxWidth().height(50.dp),

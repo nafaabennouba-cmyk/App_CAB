@@ -1,7 +1,7 @@
 package com.example.app_cab
 
 import androidx.room.Dao
-import androidx.room.Delete // <--- Import nécessaire
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -11,7 +11,8 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ProductDao {
 
-    @Query("SELECT * FROM local_products")
+    // MODIFIÉ ICI : On masque automatiquement les produits en attente de suppression (-999) pour l'interface
+    @Query("SELECT * FROM local_products WHERE quantite != -999")
     fun getAllProducts(): Flow<List<ProductEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -20,6 +21,7 @@ interface ProductDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(products: List<ProductEntity>)
 
+    // Récupère les produits non synchronisés (modifications, créations ou suppressions en attente)
     @Query("SELECT * FROM local_products WHERE isSynced = 0")
     suspend fun getUnsyncedProducts(): List<ProductEntity>
 
@@ -35,7 +37,6 @@ interface ProductDao {
     @Update
     suspend fun updateProduct(product: ProductEntity)
 
-    // --- AJOUT DE LA FONCTION DE SUPPRESSION ROOM ---
     @Delete
     suspend fun deleteProduct(product: ProductEntity)
 

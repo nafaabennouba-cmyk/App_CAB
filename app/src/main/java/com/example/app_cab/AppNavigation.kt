@@ -16,7 +16,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 
 // Variable globale simple pour retenir le rôle de l'utilisateur connecté dans l'app
 var currentUserRole by mutableStateOf("admin")
-// Au même endroit que ton currentUserRole
 var currentUserId by mutableStateOf(1) // 1 par défaut, ou l'ID récupéré lors du login
 
 @Composable
@@ -84,12 +83,12 @@ fun AppNavigation() {
                 }
 
                 composable("admin_home_screen") {
-                    currentUserRole = "admin" // Met à jour le rôle
+                    currentUserRole = "admin"
                     HomeScreen(navController)
                 }
 
                 composable(route = "user_home_screen") {
-                    currentUserRole = "user" // Met à jour le rôle
+                    currentUserRole = "user"
                     UserHomeScreen(
                         navController = navController,
                         apiService = apiServiceInstance,
@@ -110,7 +109,6 @@ fun AppNavigation() {
                         viewModel = productViewModel,
                         onProductFound = { product ->
                             val id = product.remoteId ?: 0
-                            // TRANSMISSION DES 4 PARAMÈTRES ATTENDUS PAR UPDATE_STOCK
                             navController.navigate("update_stock/$id/${product.nom}/${product.quantite}/${product.codeBarre}")
                         },
                         onNewProduct = { barcode ->
@@ -145,9 +143,12 @@ fun AppNavigation() {
                     val barcodeArg = backStackEntry.arguments?.getString("barcode") ?: ""
                     val targetHome = if (currentUserRole == "admin") "admin_home_screen" else "user_home_screen"
 
+                    // On instancie le ViewModel ici pour l'écran d'ajout offline-first
+                    val productViewModel: ProductViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+
                     AddProductScreen(
                         barcode = barcodeArg,
-                        apiService = apiServiceInstance,
+                        viewModel = productViewModel, // <-- Corrigé ici
                         userId = currentUserId,
                         onSuccess = {
                             navController.navigate(targetHome) {

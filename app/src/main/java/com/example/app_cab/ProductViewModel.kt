@@ -25,6 +25,30 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
         refreshProducts()
     }
 
+    fun insertNewProduct(product: ProductEntity, userId: Int = 1) {
+        viewModelScope.launch {
+            var isSuccess = false
+            try {
+                apiService.addProduct(
+                    barcode = product.codeBarre,
+                    name = product.nom,
+                    quantity = product.quantite,
+                    dosage = product.dosage,
+                    form = product.form,
+                    location = product.emplacement,
+                    userId = userId
+                )
+                isSuccess = true
+            } catch (e: Exception) {
+                isSuccess = false
+                e.printStackTrace()
+            }
+
+            val productToSave = product.copy(isSynced = isSuccess)
+            productDao.insertProduct(productToSave)
+        }
+    }
+
     fun refreshProducts() {
         viewModelScope.launch {
             try {
@@ -32,11 +56,32 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
                 val unsyncedProducts = productDao.getUnsyncedProducts()
                 for (product in unsyncedProducts) {
                     try {
-                        apiService.updateStock(
-                            id = product.remoteId ?: 0,
-                            quantite = product.quantite,
-                            userId = 1
-                        )
+                        // Cas particulier : Si le produit a un remoteId mais est marqué comme "à supprimer" (quantité -999 ou autre astuce,
+                        // ou géré via une file. Ici, si l'API de suppression doit être appelée au retour :)
+                        if (product.remoteId != null && product.remoteId != 0 && product.quantite == -999) {
+                            apiService.deleteProduct(product.remoteId)
+                            // Une fois supprimé sur le serveur, on nettoie définitivement la ligne locale de Room
+                            productDao.deleteProduct(product)
+                            continue
+                        }
+
+                        if (product.remoteId == null || product.remoteId == 0) {
+                            apiService.addProduct(
+                                barcode = product.codeBarre,
+                                name = product.nom,
+                                quantity = product.quantite,
+                                dosage = product.dosage,
+                                form = product.form,
+                                location = product.emplacement,
+                                userId = 1
+                            )
+                        } else {
+                            apiService.updateStock(
+                                id = product.remoteId,
+                                quantite = product.quantite,
+                                userId = 1
+                            )
+                        }
                         productDao.updateProduct(product.copy(isSynced = true))
                     } catch (e: Exception) {
                         e.printStackTrace()
@@ -46,24 +91,29 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
                 // ÉTAPE 2 : SYNCHRONISATION DESCENDANTE (PULL)
                 val response = apiService.getProducts()
                 if (response.success && response.products != null) {
-                    productDao.deleteSyncedProducts()
-
                     val remoteEntities = response.products.map { product ->
                         ProductEntity(
                             remoteId = product.id,
                             codeBarre = product.code_barre ?: "",
                             nom = product.nom ?: "Inconnu",
                             quantite = product.quantite,
+                            dosage = product.dosage ?: "",
+                            form = product.forme ?: "",
                             emplacement = product.emplacement ?: "",
                             isSynced = true
                         )
                     }
 
-                    val remainingUnsynced = productDao.getUnsyncedProducts()
-                    val unsyncedRemoteIds = remainingUnsynced.mapNotNull { it.remoteId }
+                    // On supprime uniquement les éléments synchronisés propres
+                    productDao.deleteSyncedProducts()
 
+                    // On récupère ce qui reste non synchronisé (modifications en attente OU suppressions en attente)
+                    val remainingUnsynced = productDao.getUnsyncedProducts()
+                    val unsyncedBarcodes = remainingUnsynced.map { x -> x.codeBarre }
+
+                    // On n'insère pas les produits qui ont une action locale en attente (ex: suppression en attente avec quantite = -999)
                     val entitiesToInsert = remoteEntities.filter { remoteEntity ->
-                        remoteEntity.remoteId !in unsyncedRemoteIds
+                        remoteEntity.codeBarre !in unsyncedBarcodes
                     }
 
                     if (entitiesToInsert.isNotEmpty()) {
@@ -92,7 +142,6 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
             }
 
             val existingProduct = productDao.searchProductByBarcode(product.codeBarre)
-
             if (existingProduct != null) {
                 val updatedProduct = existingProduct.copy(
                     quantite = newQuantity,
@@ -110,13 +159,10 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun searchProductForScan(barcode: String, onResult: (ProductEntity?) -> Unit) {
-        // On nettoie le code-barres scanné (suppression des espaces et sauts de ligne)
         val cleanedBarcode = barcode.trim()
-
         viewModelScope.launch {
             try {
                 val product = productDao.searchProductByBarcode(cleanedBarcode)
-                android.util.Log.d("ScanDebug", "Recherche du code 'supprimé espaces' -> [$cleanedBarcode] -> Résultat trouvé : ${product?.nom ?: "Aucun"}")
                 onResult(product)
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -125,19 +171,39 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    // --- FONCTION DE SUPPRESSION (MySQL + Room) ---
     fun deleteProduct(product: ProductEntity) {
         viewModelScope.launch {
-            try {
-                // 1. Supprime de la base de données distante MySQL via l'API
-                if (product.remoteId != null && product.remoteId != 0) {
-                    apiService.deleteProduct(product.remoteId)
-                }
+            val existingProduct = productDao.searchProductByBarcode(product.codeBarre)
+            val targetProduct = existingProduct ?: product
 
-                // 2. Supprime de la base de données locale Room
-                productDao.deleteProduct(product)
-            } catch (e: Exception) {
-                e.printStackTrace()
+            if (targetProduct.remoteId != null && targetProduct.remoteId != 0) {
+                try {
+                    // Essai en ligne direct
+                    apiService.deleteProduct(targetProduct.remoteId)
+                    // Suppression locale physique
+                    productDao.deleteProduct(targetProduct)
+                } catch (e: Exception) {
+                    // HORS-LIGNE : L'appel échoue.
+                    // Astuce robuste : Au lieu de le supprimer complètement de Room (ce qui fait qu'on oublie son remoteId),
+                    // on le garde en base mais avec une quantité sentinelle (-999) et isSynced = false.
+                    // Ainsi, l'UI le masque (ou tu peux filtrer les quantite == -999 dans ton affichage si besoin,
+                    // ou utiliser la suppression simple si tu acceptes qu'il revienne une fois en ligne).
+
+                    // Option la plus simple sans modifier l'UI : On supprime localement pour vider l'écran,
+                    // et on insère une ligne "fantôme" non synchronisée avec quantite = -999 pour que l'Étape 1 prépare le delete au retour du réseau :
+                    productDao.deleteProduct(targetProduct) // Disparaît de l'écran instantanément
+
+                    val pendingDelete = targetProduct.copy(
+                        quantite = -999, // Indicateur de suppression en attente
+                        isSynced = false
+                    )
+                    productDao.insertProduct(pendingDelete)
+
+                    e.printStackTrace()
+                }
+            } else {
+                // Produit jamais synchronisé avec le serveur, on le supprime simplement en local
+                productDao.deleteProduct(targetProduct)
             }
         }
     }

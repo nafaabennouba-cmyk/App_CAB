@@ -27,20 +27,18 @@ import kotlinx.coroutines.launch
 @Composable
 fun AddProductScreen(
     barcode: String,
-    apiService: ApiService,
+    viewModel: ProductViewModel,
     userId: Int,
     onSuccess: () -> Unit,
     onBackClick: () -> Unit
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
 
     var name by remember { mutableStateOf("") }
     var quantity by remember { mutableStateOf("") }
     var dosage by remember { mutableStateOf("") }
     var form by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
-    var isLoading by remember { mutableStateOf(false) }
 
     val bg = Color(0xFFF8FAFC)
     val primary = Color(0xFF0EA5E9)
@@ -88,46 +86,29 @@ fun AddProductScreen(
                         return@Button
                     }
                     val qtyInt = quantity.toIntOrNull() ?: 0
-                    isLoading = true
 
-                    scope.launch {
-                        try {
-                            // Utilise directement le paramètre 'userId' reçu par l'écran !
-                            val userIdToSend = userId
+                    // Création de l'entité intégrant bien le dosage et la forme saisis
+                    val newProduct = ProductEntity(
+                        codeBarre = barcode,
+                        nom = name,
+                        quantite = qtyInt,
+                        dosage = dosage,
+                        form = form,
+                        emplacement = location,
+                        isSynced = false
+                    )
 
-                            val response = apiService.addProduct(
-                                barcode = barcode,
-                                name = name,
-                                quantity = qtyInt,
-                                dosage = dosage,
-                                form = form,
-                                location = location,
-                                userId = userIdToSend
-                            )
-                            isLoading = false
-                            if (response.success) {
-                                Toast.makeText(context, "Produit enregistré", Toast.LENGTH_SHORT).show()
-                                onSuccess()
-                            } else {
-                                Toast.makeText(context, response.message, Toast.LENGTH_SHORT).show()
-                            }
-                        } catch (e: Exception) {
-                            isLoading = false
-                            // Affiche l'erreur exacte dans un Toast long
-                            Toast.makeText(context, "Erreur Retrofit : ${e.javaClass.simpleName} - ${e.message}", Toast.LENGTH_LONG).show()
-                        }
-                    }
+                    // Enregistrement via le ViewModel (Offline-First) avec le produit et l'ID utilisateur
+                    viewModel.insertNewProduct(newProduct, userId)
+
+                    Toast.makeText(context, "Produit enregistré avec succès !", Toast.LENGTH_SHORT).show()
+                    onSuccess()
                 },
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = primary),
-                enabled = !isLoading
+                colors = ButtonDefaults.buttonColors(containerColor = primary)
             ) {
-                if (isLoading) {
-                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
-                } else {
-                    Text("Enregistrer le produit", fontWeight = FontWeight.Bold)
-                }
+                Text("Enregistrer le produit", fontWeight = FontWeight.Bold)
             }
         }
     }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -15,12 +16,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AlertsScreen(navController: NavController) {
+fun AlertsScreen(navController: NavController, productViewModel: ProductViewModel = viewModel()) {
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
     val apiService = ApiService.create()
@@ -125,6 +127,33 @@ fun AlertsScreen(navController: NavController) {
                                         fontSize = 12.sp,
                                         color = Color(0xFFB91C1C),
                                         fontWeight = FontWeight.Bold
+                                    )
+                                }
+
+                                // --- BOUTON DE SUPPRESSION AJOUTÉ ICI ---
+                                IconButton(
+                                    onClick = {
+                                        // On convertit le produit distant en ProductEntity pour la fonction de suppression du ViewModel
+                                        val productEntity = ProductEntity(
+                                            remoteId = product.id,
+                                            codeBarre = product.code_barre ?: "",
+                                            nom = product.nom ?: "",
+                                            quantite = product.quantite,
+                                            dosage = product.dosage ?: "",
+                                            form = product.forme ?: "",
+                                            emplacement = product.emplacement ?: "",
+                                            isSynced = true
+                                        )
+                                        productViewModel.deleteProduct(productEntity)
+
+                                        // Mise à jour instantanée de la liste locale de l'écran d'alerte
+                                        alertList = alertList.filter { it.id != product.id }
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Delete,
+                                        contentDescription = "Supprimer",
+                                        tint = Color.Red
                                     )
                                 }
                             }
