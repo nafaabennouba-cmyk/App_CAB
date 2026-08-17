@@ -69,6 +69,12 @@ interface ApiService {
         @Body request: ForgotPasswordRequest
     ): GenericResponse
 
+    @GET("scan_product.php")
+    suspend fun recordScan(
+        @Query("code_barre") codeBarre: String,
+        @Query("user_id") userId: Int
+    ): ProductResponse
+
     companion object {
         private const val BASE_URL = "http://10.0.2.2/api_stock/"
 
@@ -80,4 +86,5 @@ interface ApiService {
                 .create(ApiService::class.java)
         }
     }
+
 }

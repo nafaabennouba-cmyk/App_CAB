@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ScanScreen(
     viewModel: ProductViewModel,
+    currentUserId: Int, // <--- Ajouté ici pour récupérer le bon ID utilisateur
     onProductFound: (ProductEntity) -> Unit,
     onNewProduct: (String) -> Unit,
     onBackClick: () -> Unit
@@ -32,6 +33,9 @@ fun ScanScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     var isLoading by remember { mutableStateOf(false) }
+
+    // Instance Retrofit dédiée et isolée pour l'historique (sans toucher au ViewModel)
+    val apiService = remember { ApiService.create() }
 
     Box(modifier = Modifier.fillMaxSize()) {
         // Aperçu de la caméra (Rétabli pour éviter l'écran blanc)
@@ -73,21 +77,31 @@ fun ScanScreen(
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour", tint = Color.White)
         }
 
-        // Bouton Scan / Test (Recherche locale Room)
-        // Bouton Scan / Test (Recherche locale Room)
+        // Bouton Scan / Test (Recherche locale Room + Notification Historique Serveur)
         FloatingActionButton(
             onClick = {
                 val testBarcode = "1245346578769" // <--- Ton vrai code-barres de test en dur
                 isLoading = true
 
-                viewModel.searchProductForScan(testBarcode) { product ->
-                    isLoading = false
-                    if (product != null) {
-                        // Le produit existe dans Room -> on peut le modifier (quantité, etc.)
-                        onProductFound(product)
-                    } else {
-                        // Le produit n'existe pas -> on l'ajoute comme nouveau médicament
-                        onNewProduct(testBarcode)
+                scope.launch {
+                    // 1. Appel dynamique à l'API avec le VRAI id de l'utilisateur connecté
+                    try {
+                        apiService.checkBarcode(barcode = testBarcode, userId = currentUserId)
+                    } catch (e: Exception) {
+                        // En cas de panne réseau, on ignore l'erreur pour ne pas bloquer le scan local
+                        e.printStackTrace()
+                    }
+
+                    // 2. Recherche locale Room habituelle (pour garder ton comportement offline-first intact)
+                    viewModel.searchProductForScan(testBarcode) { product ->
+                        isLoading = false
+                        if (product != null) {
+                            // Le produit existe dans Room -> on peut le modifier (quantité, etc.)
+                            onProductFound(product)
+                        } else {
+                            // Le produit n'existe pas -> on l'ajoute comme nouveau médicament
+                            onNewProduct(testBarcode)
+                        }
                     }
                 }
             },

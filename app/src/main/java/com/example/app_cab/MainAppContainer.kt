@@ -46,7 +46,8 @@ fun MainAppContainer(apiService: ApiService) {
                     val productViewModel: ProductViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
 
                     ScanScreen(
-                        viewModel = productViewModel, // On passe le viewModel et non l'apiService
+                        viewModel = productViewModel,
+                        currentUserId = currentUserId, // <--- Ajouté ici pour résoudre l'erreur
                         onProductFound = { product ->
                             // Action produit trouvé avec le remoteId de Room
                             val id = product.remoteId ?: 0

@@ -107,6 +107,7 @@ fun AppNavigation() {
 
                     ScanScreen(
                         viewModel = productViewModel,
+                        currentUserId = currentUserId, // <--- Transmis ici pour l'historique par utilisateur
                         onProductFound = { product ->
                             val id = product.remoteId ?: 0
                             navController.navigate("update_stock/$id/${product.nom}/${product.quantite}/${product.codeBarre}")
@@ -148,7 +149,7 @@ fun AppNavigation() {
 
                     AddProductScreen(
                         barcode = barcodeArg,
-                        viewModel = productViewModel, // <-- Corrigé ici
+                        viewModel = productViewModel,
                         userId = currentUserId,
                         onSuccess = {
                             navController.navigate(targetHome) {
